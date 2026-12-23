@@ -482,6 +482,33 @@
       background: var(--accent-soft);
       color: var(--accent-text);
     }
+    .selection-toolbar {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-secondary);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 3px 6px;
+      display: none;
+      align-items: center;
+      gap: 2px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      z-index: 450;
+    }
+    .selection-toolbar.open {
+      display: flex;
+    }
+    .selection-toolbar button {
+      padding: 3px 6px;
+      font-size: 12px;
+      color: var(--text-normal);
+    }
+    .selection-toolbar button:hover {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
     .editor-textarea {
       flex: 1;
       width: 100%;
@@ -941,6 +968,9 @@
         </div>
 
         <div class="format-toolbar" id="formatToolbar">
+          <button id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
+          <button id="btnRedo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
+          <div class="toolbar-divider"></div>
           <button data-format="bold" title="Tebal"><strong>B</strong></button>
           <button data-format="italic" title="Miring"><em>I</em></button>
           <button data-format="h2" title="Heading 2">H2</button>
@@ -961,6 +991,15 @@
 
         <div class="editor-area mode-split" id="editorArea">
           <div class="pane editor-pane" id="editorPane">
+            <div class="selection-toolbar" id="selectionToolbar">
+              <button data-format="bold" title="Tebal"><strong>B</strong></button>
+              <button data-format="italic" title="Miring"><em>I</em></button>
+              <button data-format="wikilink" title="Tautan Internal">[[ ]]</button>
+              <button data-format="link" title="Link Eksternal">Link</button>
+              <button data-format="tag" title="Tag">#</button>
+              <button data-format="code" title="Kode">&lt;/&gt;</button>
+              <button data-format="quote" title="Kutipan">&ldquo;&rdquo;</button>
+            </div>
             <textarea class="editor-textarea" id="editorTextarea" placeholder="Mulai menulis dengan Markdown... Gunakan [[Nama Catatan]] untuk menautkan catatan lain atau #tag untuk kategori."></textarea>
             <div class="wikilink-suggest" id="wikilinkSuggest"></div>
           </div>
@@ -1158,6 +1197,7 @@
         previewPane: document.getElementById('previewPane'),
         editorTextarea: document.getElementById('editorTextarea'),
         wikilinkSuggest: document.getElementById('wikilinkSuggest'),
+        selectionToolbar: document.getElementById('selectionToolbar'),
         noteTitleInput: document.getElementById('noteTitleInput'),
         formatToolbar: document.getElementById('formatToolbar'),
         graphContainer: document.getElementById('graphContainer'),
@@ -1990,6 +2030,9 @@
         el.noteTitleInput.value = note.title;
         el.editorTextarea.value = note.content;
         el.activeFolderBadge.textContent = note.folder ? `Folder: ${note.folder}` : 'Root Vault';
+        initHistoryForNote(note.id, note.content);
+        updateUndoRedoButtons();
+        hideSelectionToolbar();
         updatePreviewAndStats();
         renderRightSidebar();
         renderTabs();
@@ -2177,6 +2220,7 @@
         if (!note) return;
         note.content = el.editorTextarea.value;
         note.updatedAt = Date.now();
+        pushHistorySnapshot(note.id, note.content);
         updatePreviewAndStats();
         updateWikilinkSuggest();
         el.saveStatus.textContent = 'Menyimpan...';
@@ -2195,41 +2239,125 @@
       // Indent / Outdent (Tab / Shift+Tab / Toolbar Buttons)
       function adjustIndent(direction = 1) {
         const ta = el.editorTextarea;
-        const val = ta.value;
         const start = ta.selectionStart;
         const end = ta.selectionEnd;
+        const val = ta.value;
         const lineStart = val.lastIndexOf('\n', start - 1) + 1;
-        let lineEnd = val.indexOf('\n', end);
-        if (lineEnd === -1) lineEnd = val.length;
-
-        const block = val.slice(lineStart, lineEnd);
+        const lineEnd = val.indexOf('\n', end);
+        const endPos = lineEnd === -1 ? val.length : lineEnd;
+        const block = val.slice(lineStart, endPos);
         const lines = block.split('\n');
-        let deltaStart = 0;
-        let deltaEnd = 0;
+        let startDelta = 0;
+        let totalDelta = 0;
 
-        const newLines = lines.map((line, i) => {
+        const updated = lines.map((line, i) => {
           if (direction > 0) {
-            if (i === 0) deltaStart = 2;
-            deltaEnd += 2;
+            if (i === 0) startDelta = 2;
+            totalDelta += 2;
             return '  ' + line;
           } else {
-            if (line.startsWith('  ')) {
-              if (i === 0) deltaStart = -2;
-              deltaEnd -= 2;
-              return line.slice(2);
-            } else if (line.startsWith('\t') || line.startsWith(' ')) {
-              if (i === 0) deltaStart = -1;
-              deltaEnd -= 1;
-              return line.slice(1);
+            const match = line.match(/^(  |\t)/);
+            if (match) {
+              const removed = match[0].length;
+              if (i === 0) startDelta = -removed;
+              totalDelta -= removed;
+              return line.slice(removed);
             }
             return line;
           }
-        });
+        }).join('\n');
 
-        ta.value = val.slice(0, lineStart) + newLines.join('\n') + val.slice(lineEnd);
+        ta.value = val.slice(0, lineStart) + updated + val.slice(endPos);
         ta.focus();
-        ta.setSelectionRange(Math.max(lineStart, start + deltaStart), Math.max(lineStart, end + deltaEnd));
+        ta.setSelectionRange(Math.max(lineStart, start + startDelta), Math.max(lineStart, end + totalDelta));
         handleEditorInput();
+      }
+
+      // Undo / Redo History (per note)
+      const noteHistory = new Map(); // noteId -> { stack: string[], index: number }
+      let isApplyingHistory = false;
+
+      function initHistoryForNote(noteId, content) {
+        if (!noteHistory.has(noteId)) {
+          noteHistory.set(noteId, { stack: [content], index: 0 });
+        }
+      }
+
+      function pushHistorySnapshot(noteId, content) {
+        if (isApplyingHistory) return;
+        let h = noteHistory.get(noteId);
+        if (!h) {
+          h = { stack: [content], index: 0 };
+          noteHistory.set(noteId, h);
+          return;
+        }
+        if (h.stack[h.index] === content) return;
+        h.stack = h.stack.slice(0, h.index + 1);
+        h.stack.push(content);
+        if (h.stack.length > 100) h.stack.shift();
+        h.index = h.stack.length - 1;
+        updateUndoRedoButtons();
+      }
+
+      function updateUndoRedoButtons() {
+        const btnUndo = document.getElementById('btnUndo');
+        const btnRedo = document.getElementById('btnRedo');
+        if (!btnUndo || !btnRedo) return;
+        const h = activeNoteId ? noteHistory.get(activeNoteId) : null;
+        btnUndo.disabled = !h || h.index <= 0;
+        btnRedo.disabled = !h || h.index >= h.stack.length - 1;
+        btnUndo.style.opacity = btnUndo.disabled ? '0.4' : '1';
+        btnRedo.style.opacity = btnRedo.disabled ? '0.4' : '1';
+      }
+
+      function performUndo() {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        const h = noteHistory.get(note.id);
+        if (!h || h.index <= 0) return;
+        isApplyingHistory = true;
+        h.index--;
+        const val = h.stack[h.index];
+        el.editorTextarea.value = val;
+        note.content = val;
+        note.updatedAt = Date.now();
+        updatePreviewAndStats();
+        updateUndoRedoButtons();
+        if (vaultMode === 'fs') saveNoteToDisk(note);
+        else saveVault();
+        isApplyingHistory = false;
+      }
+
+      function performRedo() {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        const h = noteHistory.get(note.id);
+        if (!h || h.index >= h.stack.length - 1) return;
+        isApplyingHistory = true;
+        h.index++;
+        const val = h.stack[h.index];
+        el.editorTextarea.value = val;
+        note.content = val;
+        note.updatedAt = Date.now();
+        updatePreviewAndStats();
+        updateUndoRedoButtons();
+        if (vaultMode === 'fs') saveNoteToDisk(note);
+        else saveVault();
+        isApplyingHistory = false;
+      }
+
+      // Selection Bubble Toolbar
+      function updateSelectionToolbar() {
+        const ta = el.editorTextarea;
+        if (ta.selectionStart !== ta.selectionEnd && viewMode !== 'preview') {
+          el.selectionToolbar.classList.add('open');
+        } else {
+          el.selectionToolbar.classList.remove('open');
+        }
+      }
+
+      function hideSelectionToolbar() {
+        el.selectionToolbar.classList.remove('open');
       }
 
       // WikiLink Autocomplete State & Helpers
@@ -3343,12 +3471,41 @@
         const btn = e.target.closest('button[data-format]');
         if (btn) insertFormat(btn.getAttribute('data-format'));
       });
+      document.getElementById('btnUndo').addEventListener('click', performUndo);
+      document.getElementById('btnRedo').addEventListener('click', performRedo);
+      el.selectionToolbar.addEventListener('mousedown', (e) => {
+        const btn = e.target.closest('button[data-format]');
+        if (btn) {
+          e.preventDefault(); // menjaga teks tetap terseleksi saat klik tombol
+          insertFormat(btn.getAttribute('data-format'));
+          hideSelectionToolbar();
+        }
+      });
 
       let renameTimer = null;
       el.editorTextarea.addEventListener('input', handleEditorInput);
-      el.editorTextarea.addEventListener('click', updateWikilinkSuggest);
-      el.editorTextarea.addEventListener('blur', () => setTimeout(hideWikilinkSuggest, 120));
+      el.editorTextarea.addEventListener('click', () => {
+        updateWikilinkSuggest();
+        updateSelectionToolbar();
+      });
+      el.editorTextarea.addEventListener('mouseup', updateSelectionToolbar);
+      el.editorTextarea.addEventListener('keyup', updateSelectionToolbar);
+      el.editorTextarea.addEventListener('select', updateSelectionToolbar);
+      el.editorTextarea.addEventListener('blur', () => {
+        setTimeout(hideWikilinkSuggest, 120);
+        setTimeout(hideSelectionToolbar, 150);
+      });
       el.editorTextarea.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          performUndo();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+          e.preventDefault();
+          performRedo();
+          return;
+        }
         if (el.wikilinkSuggest.classList.contains('open')) {
           if (e.key === 'ArrowDown') {
             e.preventDefault();
