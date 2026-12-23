@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chadian - Manajemen Pengetahuan Offline</title>
   <style>
     :root {
@@ -590,6 +589,108 @@
       background: var(--bg-secondary);
       font-weight: 600;
     }
+    /* Interactive Table Wrapper (Manual & UI Mode) */
+    .table-ui-wrapper {
+      margin: 1em 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-secondary);
+      overflow: hidden;
+    }
+    .table-ui-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      flex-wrap: wrap;
+    }
+    .table-ui-toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .table-ui-toolbar button {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-normal);
+    }
+    .table-ui-toolbar button:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .table-ui-toolbar button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .table-ui-scroll {
+      overflow-x: auto;
+    }
+    .table-ui-wrapper table {
+      margin: 0;
+      border: none;
+    }
+    .table-ui-wrapper td[contenteditable="true"],
+    .table-ui-wrapper th[contenteditable="true"] {
+      outline: none;
+      background: rgba(124, 58, 237, 0.06);
+      cursor: text;
+    }
+    .table-ui-wrapper td[contenteditable="true"]:focus,
+    .table-ui-wrapper th[contenteditable="true"]:focus {
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+      background: var(--bg-primary);
+    }
+    .table-cell-wrap {
+      position: relative;
+    }
+    .cell-insert-btn {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      z-index: 20;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .cell-insert-btn:hover {
+      background: var(--accent-hover);
+      transform: scale(1.12);
+    }
+    .table-cell-wrap:hover .cell-insert-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .cell-insert-col {
+      right: -8px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .cell-insert-col:hover {
+      transform: translateY(-50%) scale(1.12);
+    }
+    .cell-insert-row {
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .cell-insert-row:hover {
+      transform: translateX(-50%) scale(1.12);
+    }
     .markdown-body .wikilink {
       color: var(--accent-text);
       text-decoration: underline;
@@ -899,17 +1000,17 @@
     <!-- Left Ribbon -->
     <div class="ribbon">
       <button id="btnToggleLeft" title="Tampilkan/Sembunyikan Sidebar Kiri">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
       </button>
       <button id="btnQuickSwitcher" title="Pencarian Cepat (Ctrl+P)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       </button>
       <button id="btnToggleGraph" title="Buka/Tutup Graph View (Ctrl+G)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
       </button>
       <div class="ribbon-spacer"></div>
       <button id="btnToggleRight" title="Tampilkan/Sembunyikan Sidebar Kanan">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line></svg>
       </button>
     </div>
 
@@ -917,16 +1018,16 @@
     <aside class="sidebar sidebar-left" id="sidebarLeft">
       <div class="sidebar-header">
         <span>Penjelajah Vault</span>
-        <span id="noteCountBadge" style="color: var(--accent-text);">0</span>
+        <span id="noteCountBadge" style="color: var(--accent-text);">1</span>
       </div>
       <div class="vault-bar">
         <div class="vault-name-row">
           <span class="vault-badge" id="vaultNameDisplay" title="Vault aktif saat ini">Vault: LocalStorage</span>
-          <button id="btnResetApp" class="btn-danger" title="Reset & mulai ulang aplikasi dari kosong" style="font-size:10.5px; padding:2px 6px;">Reset</button>
+          <button id="btnResetApp" class="btn-danger" title="Reset &amp; mulai ulang aplikasi dari kosong" style="font-size:10.5px; padding:2px 6px;">Reset</button>
         </div>
         <div class="vault-btn-row">
           <button id="btnOpenVaultFolder" title="Pilih folder lokal di komputer sebagai Vault aktif">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
             Buka Folder Vault
           </button>
           <button id="btnReconnectVault" style="display:none;" title="Muat ulang folder Vault terakhir">Muat Ulang</button>
@@ -940,22 +1041,28 @@
         <button id="btnImportZip" title="Impor Vault (.zip) termasuk folder kosong">Impor ZIP</button>
         <button id="btnExportVault" title="Ekspor Vault (.json)">Ekspor JSON</button>
         <button id="btnImportVault" title="Impor Vault (.json)">Impor JSON</button>
-        <button id="btnGDriveModal" title="Cadangkan & Restore Vault ke Google Drive" style="border: 1px solid rgba(59,130,246,0.4); color: #60a5fa;">Google Drive</button>
+        <button id="btnGDriveModal" title="Cadangkan &amp; Restore Vault ke Google Drive" style="border: 1px solid rgba(59,130,246,0.4); color: #60a5fa;">Google Drive</button>
       </div>
       <div class="sidebar-search">
-        <input type="text" id="sidebarSearchInput" placeholder="Cari catatan atau #tag..." />
+        <input type="text" id="sidebarSearchInput" placeholder="Cari catatan atau #tag...">
       </div>
-      <div class="sidebar-content" id="fileTree"></div>
+      <div class="sidebar-content" id="fileTree"><div class="tree-item active">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:0.7;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          <span class="tree-item-title">Catatan Baru</span>
+        </div></div>
     </aside>
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <div class="tab-bar" id="tabBar"></div>
+      <div class="tab-bar" id="tabBar"><div class="tab active">
+            <span class="tab-title">Catatan Baru</span>
+            <button class="tab-close" title="Tutup tab">✕</button>
+          </div></div>
 
       <!-- Editor View -->
-      <div id="editorContainer" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+      <div id="editorContainer" style="display: flex; flex-direction: column; flex: 1 1 0%; overflow: hidden;">
         <div class="view-header">
-          <input type="text" class="note-title-input" id="noteTitleInput" placeholder="Judul Catatan..." />
+          <input type="text" class="note-title-input" id="noteTitleInput" placeholder="Judul Catatan...">
           <div class="view-controls">
             <button id="btnModeEdit" title="Mode Edit Saja">Edit</button>
             <button id="btnModeSplit" class="active" title="Mode Terbagi (Edit + Preview)">Split</button>
@@ -967,9 +1074,9 @@
           </div>
         </div>
 
-        <div class="format-toolbar" id="formatToolbar">
-          <button id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
-          <button id="btnRedo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
+        <div class="format-toolbar" id="formatToolbar" style="display: flex;">
+          <button id="btnUndo" title="Undo (Ctrl+Z)" style="opacity: 1;">↶</button>
+          <button id="btnRedo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled="" style="opacity: 0.4;">↷</button>
           <div class="toolbar-divider"></div>
           <button data-format="bold" title="Tebal"><strong>B</strong></button>
           <button data-format="italic" title="Miring"><em>I</em></button>
@@ -980,7 +1087,7 @@
           <button data-format="link" title="Link Eksternal [teks](url)">[ Link ]</button>
           <button data-format="tag" title="Tambah Tag #">#tag</button>
           <button data-format="code" title="Blok Kode">&lt;/&gt;</button>
-          <button data-format="quote" title="Kutipan">&ldquo;&rdquo;</button>
+          <button data-format="quote" title="Kutipan">“”</button>
           <button data-format="checklist" title="Daftar Tugas">[ ]</button>
           <button data-format="table" title="Sisipkan Tabel">Tabel</button>
           <button data-format="hr" title="Garis Pemisah">---</button>
@@ -990,7 +1097,7 @@
         </div>
 
         <div class="editor-area mode-split" id="editorArea">
-          <div class="pane editor-pane" id="editorPane">
+          <div class="pane editor-pane" id="editorPane" style="display: flex;">
             <div class="selection-toolbar" id="selectionToolbar">
               <button data-format="bold" title="Tebal"><strong>B</strong></button>
               <button data-format="italic" title="Miring"><em>I</em></button>
@@ -998,12 +1105,17 @@
               <button data-format="link" title="Link Eksternal">Link</button>
               <button data-format="tag" title="Tag">#</button>
               <button data-format="code" title="Kode">&lt;/&gt;</button>
-              <button data-format="quote" title="Kutipan">&ldquo;&rdquo;</button>
+              <button data-format="quote" title="Kutipan">“”</button>
             </div>
             <textarea class="editor-textarea" id="editorTextarea" placeholder="Mulai menulis dengan Markdown... Gunakan [[Nama Catatan]] untuk menautkan catatan lain atau #tag untuk kategori."></textarea>
             <div class="wikilink-suggest" id="wikilinkSuggest"></div>
           </div>
-          <div class="pane preview-pane markdown-body" id="previewPane"></div>
+          <div class="pane preview-pane markdown-body" id="previewPane" style="display: block;"><p># Catatan Baru</p>
+
+
+<p></p><div class="table-ui-wrapper" data-table-index="0"><p></p>
+<p>            </p><div class="table-ui-scroll"><table><thead><tr><th class="table-cell-wrap" data-trow="0" data-tcol="0" style="text-align:left" contenteditable="true" spellcheck="false">Kolom 1<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="0" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="0" title="Sisipkan baris di bawah">+</button></th><th class="table-cell-wrap" data-trow="0" data-tcol="1" style="text-align:left" contenteditable="true" spellcheck="false">Kolom 2<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="1" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="0" title="Sisipkan baris di bawah">+</button></th><th class="table-cell-wrap" data-trow="0" data-tcol="2" style="text-align:left" contenteditable="true" spellcheck="false">Kolom 3<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="2" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="0" title="Sisipkan baris di bawah">+</button></th><th class="table-cell-wrap" data-trow="0" data-tcol="3" style="text-align:left" contenteditable="true" spellcheck="false">Kwrwrolom 4<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="3" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="0" title="Sisipkan baris di bawah">+</button></th><th class="table-cell-wrap" data-trow="0" data-tcol="4" style="text-align:left" contenteditable="true" spellcheck="false">Kwrwrwrwrolom 5<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="4" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="0" title="Sisipkan baris di bawah">+</button></th></tr></thead><tbody><tr><td class="table-cell-wrap" data-trow="1" data-tcol="0" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="0" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="1" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="1" data-tcol="1" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="1" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="1" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="1" data-tcol="2" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="2" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="1" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="1" data-tcol="3" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="3" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="1" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="1" data-tcol="4" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="4" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="1" title="Sisipkan baris di bawah">+</button></td></tr><tr><td class="table-cell-wrap" data-trow="2" data-tcol="0" style="text-align:left" contenteditable="true" spellcheck="false">Data 1<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="0" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="2" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="2" data-tcol="1" style="text-align:left" contenteditable="true" spellcheck="false">Data 2<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="1" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="2" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="2" data-tcol="2" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="2" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="2" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="2" data-tcol="3" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="3" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="2" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="2" data-tcol="4" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="4" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="2" title="Sisipkan baris di bawah">+</button></td></tr><tr><td class="table-cell-wrap" data-trow="3" data-tcol="0" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="0" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="3" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="3" data-tcol="1" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="1" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="3" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="3" data-tcol="2" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="2" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="3" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="3" data-tcol="3" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="3" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="3" title="Sisipkan baris di bawah">+</button></td><td class="table-cell-wrap" data-trow="3" data-tcol="4" style="text-align:left" contenteditable="true" spellcheck="false">Data<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="0" data-tcol="4" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="0" data-trow="3" title="Sisipkan baris di bawah">+</button></td></tr></tbody></table></div><p></p>
+<p>          </p></div><p></p></div>
         </div>
       </div>
 
@@ -1015,12 +1127,12 @@
             <span>Kontrol Grafik</span>
             <button id="btnCloseGraph" style="padding: 2px 6px;">✕</button>
           </div>
-          <input type="text" id="graphFilterInput" placeholder="Filter node / #tag..." />
+          <input type="text" id="graphFilterInput" placeholder="Filter node / #tag...">
           <label>
-            <input type="checkbox" id="graphShowLabels" checked />
+            <input type="checkbox" id="graphShowLabels" checked="">
             Tampilkan label judul
           </label>
-          <button id="btnResetGraph" class="btn-primary" style="width: 100%; margin-top: 4px;">Reset Posisi & Zoom</button>
+          <button id="btnResetGraph" class="btn-primary" style="width: 100%; margin-top: 4px;">Reset Posisi &amp; Zoom</button>
         </div>
         <div class="graph-info">
           Klik node untuk membuka catatan • Seret node untuk memindahkan • Scroll untuk zoom • Seret latar untuk geser
@@ -1038,28 +1150,49 @@
     <!-- Right Sidebar (Backlinks, Outgoing, Tags) -->
     <aside class="sidebar sidebar-right" id="sidebarRight">
       <div class="sidebar-header">
-        <span>Koneksi & Tag</span>
+        <span>Koneksi &amp; Tag</span>
       </div>
       <div class="sidebar-content">
+        <div class="panel-section" id="tableToolsPanel">
+          <div class="panel-title">
+            <span>Pengeditan Tabel</span>
+            <span id="tableCountBadge">1</span>
+          </div>
+          <div id="tableToolsContent" style="display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" id="btnSideTableToggleUI" style="flex:1; border:1px solid var(--border); color:var(--text-normal);" class="active">Mode UI (Aktif)</button>
+              <button type="button" id="btnSideTableManual" style="flex:1; border:1px solid var(--border); color:var(--text-normal);">Manual</button>
+            </div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" id="btnSideTableAddRow" style="flex:1; border:1px solid var(--border); color:var(--text-normal);">+ Baris</button>
+              <button type="button" id="btnSideTableDelRow" style="flex:1; border:1px solid var(--border); color:var(--text-normal);">- Baris</button>
+            </div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" id="btnSideTableAddCol" style="flex:1; border:1px solid var(--border); color:var(--text-normal);">+ Kolom</button>
+              <button type="button" id="btnSideTableDelCol" style="flex:1; border:1px solid var(--border); color:var(--text-normal);">- Kolom</button>
+            </div>
+            <div id="tableToolsHint" class="panel-empty" style="padding:2px 4px;">Arahkan kursor ke sel tabel untuk memunculkan tombol +.</div>
+          </div>
+        </div>
         <div class="panel-section">
           <div class="panel-title">
             <span>Tautan Balik (Backlinks)</span>
             <span id="backlinkCount">0</span>
           </div>
-          <div id="backlinksList"></div>
+          <div id="backlinksList"><div class="panel-empty">Belum ada catatan yang menautkan ke sini.</div></div>
         </div>
         <div class="panel-section">
           <div class="panel-title">
             <span>Tautan Keluar</span>
             <span id="outgoingCount">0</span>
           </div>
-          <div id="outgoingList"></div>
+          <div id="outgoingList"><div class="panel-empty">Tidak ada tautan keluar.</div></div>
         </div>
         <div class="panel-section">
           <div class="panel-title">
             <span>Semua Tag di Vault</span>
           </div>
-          <div id="tagsList"></div>
+          <div id="tagsList"><div class="panel-empty">Belum ada #tag.</div></div>
         </div>
       </div>
     </aside>
@@ -1068,20 +1201,20 @@
   <!-- Status Bar -->
   <footer class="status-bar">
     <div class="status-group">
-      <span><span class="status-dot" id="statusDot"></span><span id="saveStatus">Tersimpan di localStorage</span></span>
-      <span id="activeFolderBadge"></span>
+      <span><span class="status-dot" id="statusDot" style="background: var(--success);"></span><span id="saveStatus">Tersimpan di localStorage</span></span>
+      <span id="activeFolderBadge">Root Vault</span>
     </div>
     <div class="status-group">
-      <span id="wordCount">0 kata</span>
-      <span id="charCount">0 karakter</span>
+      <span id="wordCount">65 kata</span>
+      <span id="charCount">225 karakter</span>
     </div>
   </footer>
 
   <!-- Hidden File Inputs -->
-  <input type="file" id="fileInputMd" accept=".md,.txt,.markdown" style="display: none;" />
-  <input type="file" id="fileInputJson" accept=".json" style="display: none;" />
-  <input type="file" id="fileInputZip" accept=".zip" style="display: none;" />
-  <input type="file" id="fileInputDirectory" webkitdirectory directory multiple style="display: none;" />
+  <input type="file" id="fileInputMd" accept=".md,.txt,.markdown" style="display: none;">
+  <input type="file" id="fileInputJson" accept=".json" style="display: none;">
+  <input type="file" id="fileInputZip" accept=".zip" style="display: none;">
+  <input type="file" id="fileInputDirectory" webkitdirectory="" directory="" multiple="" style="display: none;">
 
   <!-- Quick Switcher Modal -->
   <div class="modal-overlay" id="switcherModal">
@@ -1091,8 +1224,8 @@
         <button id="btnCloseSwitcher">✕</button>
       </div>
       <div class="modal-body">
-        <input type="text" class="switcher-input" id="switcherInput" placeholder="Ketik judul catatan atau buat baru..." />
-        <div id="switcherResults"></div>
+        <input type="text" class="switcher-input" id="switcherInput" placeholder="Ketik judul catatan atau buat baru...">
+        <div id="switcherResults"><div class="switcher-item"><span>Sisipkan Tanggal Sekarang</span><span style="font-size:11px;color:var(--accent-text);">Rabu, 23 Desember 2026</span></div><div class="switcher-item"><span>Sisipkan Waktu Sekarang</span><span style="font-size:11px;color:var(--accent-text);">07.26.01</span></div><div class="switcher-item"><span>Sisipkan Tabel</span><span style="font-size:11px;color:var(--accent-text);">Markdown</span></div><div class="switcher-item"><span>Catatan Baru</span><span style="font-size:11px;color:var(--text-muted);">Root</span></div></div>
       </div>
     </div>
   </div>
@@ -1106,7 +1239,7 @@
       </div>
       <div class="modal-body">
         <p id="dialogMessage" style="margin-bottom: 10px;"></p>
-        <input type="text" id="dialogInput" style="width: 100%; display: none;" />
+        <input type="text" id="dialogInput" style="width: 100%; display: none;">
       </div>
       <div class="modal-footer">
         <button id="btnDialogCancel">Batal</button>
@@ -1119,7 +1252,7 @@
   <div class="modal-overlay" id="gdriveModal">
     <div class="modal">
       <div class="modal-header">
-        <span>Cadangkan & Restore Google Drive</span>
+        <span>Cadangkan &amp; Restore Google Drive</span>
         <button id="btnCloseGDrive">✕</button>
       </div>
       <div class="modal-body" style="display: flex; flex-direction: column; gap: 10px;">
@@ -1128,7 +1261,7 @@
         </p>
         <label style="font-size: 12px; color: var(--text-normal);">
           Google Client ID:
-          <input type="text" id="gdriveClientIdInput" placeholder="contoh: 123456-abc.apps.googleusercontent.com" style="width: 100%; margin-top: 4px;" />
+          <input type="text" id="gdriveClientIdInput" placeholder="contoh: 123456-abc.apps.googleusercontent.com" style="width: 100%; margin-top: 4px;">
         </label>
         <div id="gdriveStatus" style="font-size: 12px; color: var(--text-muted); padding: 6px 8px; background: var(--bg-tertiary); border-radius: 5px; border: 1px solid var(--border);">
           Status: Belum terhubung
@@ -1146,7 +1279,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast">Baris disisipkan</div>
 
   <!-- Custom Context Menu -->
   <div class="context-menu" id="contextMenu"></div>
@@ -1575,31 +1708,15 @@
       function renderMarkdown(md) {
         if (!md) return '';
         let html = escapeHtml(md);
-
-        // Code blocks
-        const codeBlocks = [];
-        html = html.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-          const idx = codeBlocks.length;
-          codeBlocks.push(`<pre><code>${code}</code></pre>`);
-          return `@@CODEBLOCK_${idx}@@`;
-        });
-
-        // Inline code
-        html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-
-        // Headings
-        html = html.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
-        html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
-        html = html.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
-        html = html.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
-
-        // Tables (Markdown GFM style)
+        // Tables (Markdown GFM style) with Manual & UI Edit Mode
+        let tableCounter = 0;
         html = html.replace(/((?:^\|.*\|[ \t]*\n?)+)/gm, (block) => {
           const rows = block.trim().split('\n').map(r => r.trim()).filter(Boolean);
           if (rows.length < 2) return block;
           const isSep = /^\|[\s:|\-]+\|$/.test(rows[1]);
           if (!isSep) return block;
 
+          const tIdx = tableCounter++;
           const parseRow = (row) => row.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
           const headers = parseRow(rows[0]);
           const alignments = parseRow(rows[1]).map(cell => {
@@ -1608,13 +1725,18 @@
             return 'left';
           });
 
-          const thead = `<thead><tr>${headers.map((h, i) => `<th style="text-align:${alignments[i] || 'left'}">${h}</th>`).join('')}</tr></thead>`;
-          const bodyRows = rows.slice(2).map(r => {
+          const isUiActive = activeUiTableIndex === tIdx;
+          const editableAttr = isUiActive ? ' contenteditable="true" spellcheck="false"' : '';
+          const renderCellBtns = (rIdx, cIdx) => `<button type="button" class="cell-insert-btn cell-insert-col" data-cell-action="insert-col-after" data-tidx="${tIdx}" data-tcol="${cIdx}" title="Sisipkan kolom di kanan">+</button><button type="button" class="cell-insert-btn cell-insert-row" data-cell-action="insert-row-after" data-tidx="${tIdx}" data-trow="${rIdx}" title="Sisipkan baris di bawah">+</button>`;
+          const thead = `<thead><tr>${headers.map((h, i) => `<th class="table-cell-wrap" data-trow="0" data-tcol="${i}" style="text-align:${alignments[i] || 'left'}"${editableAttr}>${h}${renderCellBtns(0, i)}</th>`).join('')}</tr></thead>`;
+          const bodyRows = rows.slice(2).map((r, rIdx) => {
             const cells = parseRow(r);
-            return `<tr>${headers.map((_, i) => `<td style="text-align:${alignments[i] || 'left'}">${cells[i] || ''}</td>`).join('')}</tr>`;
+            return `<tr>${headers.map((_, i) => `<td class="table-cell-wrap" data-trow="${rIdx + 1}" data-tcol="${i}" style="text-align:${alignments[i] || 'left'}"${editableAttr}>${cells[i] || ''}${renderCellBtns(rIdx + 1, i)}</td>`).join('')}</tr>`;
           }).join('');
 
-          return `<table>${thead}<tbody>${bodyRows}</tbody></table>`;
+          return `<div class="table-ui-wrapper" data-table-index="${tIdx}">
+            <div class="table-ui-scroll"><table>${thead}<tbody>${bodyRows}</tbody></table></div>
+          </div>`;
         });
 
         // Horizontal rule
@@ -2088,6 +2210,23 @@
         const words = text.trim() ? text.trim().split(/\s+/).length : 0;
         el.wordCount.textContent = `${words} kata`;
         el.charCount.textContent = `${text.length} karakter`;
+        updateTableSidebarUI();
+      }
+
+      function updateTableSidebarUI() {
+        const note = getNoteById(activeNoteId);
+        const countBadge = document.getElementById('tableCountBadge');
+        const btnToggle = document.getElementById('btnSideTableToggleUI');
+        const hint = document.getElementById('tableToolsHint');
+        if (!countBadge || !btnToggle || !hint) return;
+        const tables = note ? getMarkdownTables(note.content) : [];
+        countBadge.textContent = tables.length;
+        const isActive = activeUiTableIndex !== null && activeUiTableIndex < tables.length;
+        btnToggle.classList.toggle('active', isActive);
+        btnToggle.textContent = isActive ? 'Mode UI (Aktif)' : 'Mode UI';
+        hint.textContent = tables.length > 0
+          ? 'Arahkan kursor ke sel tabel untuk memunculkan tombol +.'
+          : 'Belum ada tabel di catatan ini.';
       }
 
       // Render Right Sidebar (Backlinks, Outgoing, Tags)
@@ -2315,17 +2454,15 @@
         if (!note) return;
         const h = noteHistory.get(note.id);
         if (!h || h.index <= 0) return;
-        isApplyingHistory = true;
         h.index--;
-        const val = h.stack[h.index];
-        el.editorTextarea.value = val;
-        note.content = val;
-        note.updatedAt = Date.now();
+        isApplyingHistory = true;
+        note.content = h.stack[h.index];
+        el.editorTextarea.value = note.content;
         updatePreviewAndStats();
         updateUndoRedoButtons();
+        isApplyingHistory = false;
         if (vaultMode === 'fs') saveNoteToDisk(note);
         else saveVault();
-        isApplyingHistory = false;
       }
 
       function performRedo() {
@@ -2333,23 +2470,22 @@
         if (!note) return;
         const h = noteHistory.get(note.id);
         if (!h || h.index >= h.stack.length - 1) return;
-        isApplyingHistory = true;
         h.index++;
-        const val = h.stack[h.index];
-        el.editorTextarea.value = val;
-        note.content = val;
-        note.updatedAt = Date.now();
+        isApplyingHistory = true;
+        note.content = h.stack[h.index];
+        el.editorTextarea.value = note.content;
         updatePreviewAndStats();
         updateUndoRedoButtons();
+        isApplyingHistory = false;
         if (vaultMode === 'fs') saveNoteToDisk(note);
         else saveVault();
-        isApplyingHistory = false;
       }
 
       // Selection Bubble Toolbar
       function updateSelectionToolbar() {
         const ta = el.editorTextarea;
-        if (ta.selectionStart !== ta.selectionEnd && viewMode !== 'preview') {
+        if (!ta || !el.selectionToolbar) return;
+        if (ta.selectionStart !== ta.selectionEnd) {
           el.selectionToolbar.classList.add('open');
         } else {
           el.selectionToolbar.classList.remove('open');
@@ -2357,42 +2493,29 @@
       }
 
       function hideSelectionToolbar() {
-        el.selectionToolbar.classList.remove('open');
+        if (el.selectionToolbar) el.selectionToolbar.classList.remove('open');
       }
 
-      // WikiLink Autocomplete State & Helpers
+      // WikiLink Autocomplete [[...]]
       let wlSuggestMatches = [];
       let wlSuggestIndex = 0;
-      let wlSuggestStart = 0;
+      let wlSuggestStart = -1;
 
       function hideWikilinkSuggest() {
+        if (!el.wikilinkSuggest) return;
         el.wikilinkSuggest.classList.remove('open');
         el.wikilinkSuggest.innerHTML = '';
         wlSuggestMatches = [];
-        wlSuggestIndex = 0;
-      }
-
-      function applyWikilinkSuggestion(title) {
-        const ta = el.editorTextarea;
-        const pos = ta.selectionStart;
-        const before = ta.value.slice(0, wlSuggestStart);
-        const after = ta.value.slice(pos);
-        const closing = after.startsWith(']]') ? '' : ']]';
-        const insert = `${title}${closing}`;
-        ta.value = before + insert + after;
-        const newPos = before.length + insert.length + (closing ? 0 : 2);
-        ta.focus();
-        ta.setSelectionRange(newPos, newPos);
-        hideWikilinkSuggest();
-        handleEditorInput();
+        wlSuggestStart = -1;
       }
 
       function renderWikilinkSuggest() {
+        if (!el.wikilinkSuggest) return;
         el.wikilinkSuggest.innerHTML = '';
         wlSuggestMatches.forEach((n, idx) => {
           const item = document.createElement('div');
           item.className = 'wikilink-suggest-item' + (idx === wlSuggestIndex ? ' selected' : '');
-          item.innerHTML = `<span>${escapeHtml(n.title)}</span><span style="font-size:10.5px;color:var(--text-faint);">${escapeHtml(n.folder || 'Root')}</span>`;
+          item.innerHTML = `<span>${escapeHtml(n.title)}</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(n.folder || 'Root')}</span>`;
           item.addEventListener('mousedown', (e) => {
             e.preventDefault();
             applyWikilinkSuggestion(n.title);
@@ -2403,9 +2526,10 @@
 
       function updateWikilinkSuggest() {
         const ta = el.editorTextarea;
+        if (!ta || !el.wikilinkSuggest) return;
         const pos = ta.selectionStart;
-        const textBefore = ta.value.slice(0, pos);
-        const match = textBefore.match(/\[\[([^\[\]\n]*)$/);
+        const before = ta.value.slice(0, pos);
+        const match = before.match(/\[\[([^\[\]\n]*)$/);
         if (!match) {
           hideWikilinkSuggest();
           return;
@@ -2414,9 +2538,7 @@
         wlSuggestStart = pos - match[1].length;
         wlSuggestMatches = vault.notes
           .filter(n => !query || n.title.toLowerCase().includes(query))
-          .sort((a, b) => a.title.localeCompare(b.title))
-          .slice(0, 12);
-
+          .slice(0, 8);
         if (wlSuggestMatches.length === 0) {
           hideWikilinkSuggest();
           return;
@@ -2426,8 +2548,160 @@
         el.wikilinkSuggest.classList.add('open');
       }
 
-      // Click handlers in Preview Pane (WikiLinks, Tags, Checklists)
+      function applyWikilinkSuggestion(title) {
+        const ta = el.editorTextarea;
+        if (!ta || wlSuggestStart < 0) return;
+        const pos = ta.selectionStart;
+        const after = ta.value.slice(pos);
+        const closing = after.startsWith(']]') ? '' : ']]';
+        const insert = `${title}${closing}`;
+        ta.value = ta.value.slice(0, wlSuggestStart) + insert + after;
+        const newCursor = wlSuggestStart + insert.length + (closing ? 0 : 2);
+        ta.focus();
+        ta.setSelectionRange(newCursor, newCursor);
+        hideWikilinkSuggest();
+        handleEditorInput();
+      }
+
+      // Click handlers in Preview Pane (WikiLinks, Tags, Checklists, Interactive Table)
+      let activeUiTableIndex = null;
+
+      function getMarkdownTables(md) {
+        const re = /((?:^\|.*\|[ \t]*\n?)+)/gm;
+        const found = [];
+        let m;
+        while ((m = re.exec(md)) !== null) {
+          const raw = m[1];
+          const rows = raw.trim().split('\n').map(r => r.trim()).filter(Boolean);
+          if (rows.length >= 2 && /^\|[\s:|\-]+\|$/.test(rows[1])) {
+            found.push({
+              start: m.index,
+              end: m.index + raw.length,
+              trailingNewline: raw.endsWith('\n') ? '\n' : '',
+              rows
+            });
+          }
+        }
+        return found;
+      }
+
+      function parseMdTableRow(row) {
+        return row.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      }
+
+      function buildMdTable(headers, sep, bodyRows) {
+        const lines = [
+          `| ${headers.join(' | ')} |`,
+          `| ${sep.join(' | ')} |`,
+          ...bodyRows.map(r => `| ${r.join(' | ')} |`)
+        ];
+        return lines.join('\n');
+      }
+
+      function mutateMarkdownTable(tableIndex, mutator) {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        const tables = getMarkdownTables(note.content);
+        const target = tables[tableIndex];
+        if (!target) return;
+
+        const headers = parseMdTableRow(target.rows[0]);
+        const sep = parseMdTableRow(target.rows[1]);
+        const bodyRows = target.rows.slice(2).map(parseMdTableRow);
+
+        mutator(headers, sep, bodyRows);
+
+        const rebuilt = buildMdTable(headers, sep, bodyRows) + target.trailingNewline;
+        note.content = note.content.slice(0, target.start) + rebuilt + note.content.slice(target.end);
+        el.editorTextarea.value = note.content;
+        handleEditorInput();
+      }
+
       el.previewPane.addEventListener('click', (e) => {
+        const cellBtn = e.target.closest('button[data-cell-action]');
+        if (cellBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const tIdx = Number(cellBtn.getAttribute('data-tidx'));
+          const action = cellBtn.getAttribute('data-cell-action');
+          if (action === 'insert-col-after') {
+            const cIdx = Number(cellBtn.getAttribute('data-tcol'));
+            mutateMarkdownTable(tIdx, (h, s, b) => {
+              h.splice(cIdx + 1, 0, `Kolom ${h.length + 1}`);
+              s.splice(cIdx + 1, 0, ':---');
+              b.forEach(r => r.splice(cIdx + 1, 0, 'Data'));
+            });
+            showToast('Kolom disisipkan');
+          } else if (action === 'insert-row-after') {
+            const rIdx = Number(cellBtn.getAttribute('data-trow'));
+            mutateMarkdownTable(tIdx, (h, s, b) => {
+              b.splice(rIdx, 0, h.map(() => 'Data'));
+            });
+            showToast('Baris disisipkan');
+          }
+          return;
+        }
+
+        const tableBtn = e.target.closest('button[data-table-action]');
+        if (tableBtn) {
+          const wrapper = tableBtn.closest('.table-ui-wrapper');
+          if (!wrapper) return;
+          const tIdx = Number(wrapper.getAttribute('data-table-index'));
+          const action = tableBtn.getAttribute('data-table-action');
+
+          if (action === 'toggle-ui') {
+            activeUiTableIndex = activeUiTableIndex === tIdx ? null : tIdx;
+            updatePreviewAndStats();
+            return;
+          }
+          if (action === 'focus-manual') {
+            activeUiTableIndex = null;
+            if (viewMode === 'preview') setViewMode('split');
+            updatePreviewAndStats();
+            const note = getNoteById(activeNoteId);
+            if (note) {
+              const tables = getMarkdownTables(note.content);
+              if (tables[tIdx]) {
+                el.editorTextarea.focus();
+                el.editorTextarea.setSelectionRange(tables[tIdx].start, tables[tIdx].end);
+              }
+            }
+            return;
+          }
+          if (action === 'add-row') {
+            mutateMarkdownTable(tIdx, (h, s, b) => {
+              b.push(h.map(() => 'Data'));
+            });
+            showToast('Baris ditambahkan');
+            return;
+          }
+          if (action === 'del-row') {
+            mutateMarkdownTable(tIdx, (h, s, b) => {
+              if (b.length > 0) b.pop();
+            });
+            return;
+          }
+          if (action === 'add-col') {
+            mutateMarkdownTable(tIdx, (h, s, b) => {
+              h.push(`Kolom ${h.length + 1}`);
+              s.push(':---');
+              b.forEach(r => r.push('Data'));
+            });
+            showToast('Kolom ditambahkan');
+            return;
+          }
+          if (action === 'del-col') {
+            mutateMarkdownTable(tIdx, (h, s, b) => {
+              if (h.length > 1) {
+                h.pop();
+                s.pop();
+                b.forEach(r => r.pop());
+              }
+            });
+            return;
+          }
+        }
+
         const wl = e.target.closest('.wikilink');
         if (wl) {
           const targetTitle = wl.getAttribute('data-wikilink');
@@ -2455,6 +2729,73 @@
           saveVault();
           updatePreviewAndStats();
         }
+      });
+
+      // Simpan perubahan sel saat mengedit tabel di Mode UI
+      el.previewPane.addEventListener('blur', (e) => {
+        const cell = e.target.closest('th[contenteditable="true"], td[contenteditable="true"]');
+        if (!cell) return;
+        const wrapper = cell.closest('.table-ui-wrapper');
+        if (!wrapper) return;
+        const tIdx = Number(wrapper.getAttribute('data-table-index'));
+        const rIdx = Number(cell.getAttribute('data-trow'));
+        const cIdx = Number(cell.getAttribute('data-tcol'));
+        const clone = cell.cloneNode(true);
+        clone.querySelectorAll('.cell-insert-btn').forEach(b => b.remove());
+        const newText = clone.textContent.replace(/\|/g, '\\|').replace(/\n/g, ' ').trim();
+        mutateMarkdownTable(tIdx, (h, s, b) => {
+          if (rIdx === 0) {
+            h[cIdx] = newText;
+          } else if (b[rIdx - 1]) {
+            b[rIdx - 1][cIdx] = newText;
+          }
+        });
+      }, true);
+
+      // Kontrol Tabel di Bilah Kanan (Right Sidebar)
+      const getSelectedTableIdx = () => activeUiTableIndex !== null ? activeUiTableIndex : 0;
+      document.getElementById('btnSideTableToggleUI').addEventListener('click', () => {
+        const note = getNoteById(activeNoteId);
+        if (!note || getMarkdownTables(note.content).length === 0) {
+          showToast('Tidak ada tabel di catatan ini.');
+          return;
+        }
+        activeUiTableIndex = activeUiTableIndex === null ? 0 : null;
+        updatePreviewAndStats();
+      });
+      document.getElementById('btnSideTableManual').addEventListener('click', () => {
+        const tIdx = getSelectedTableIdx();
+        activeUiTableIndex = null;
+        if (viewMode === 'preview') setViewMode('split');
+        updatePreviewAndStats();
+        const note = getNoteById(activeNoteId);
+        if (note) {
+          const tables = getMarkdownTables(note.content);
+          if (tables[tIdx]) {
+            el.editorTextarea.focus();
+            el.editorTextarea.setSelectionRange(tables[tIdx].start, tables[tIdx].end);
+          }
+        }
+      });
+      document.getElementById('btnSideTableAddRow').addEventListener('click', () => {
+        mutateMarkdownTable(getSelectedTableIdx(), (h, s, b) => { b.push(h.map(() => 'Data')); });
+        showToast('Baris ditambahkan');
+      });
+      document.getElementById('btnSideTableDelRow').addEventListener('click', () => {
+        mutateMarkdownTable(getSelectedTableIdx(), (h, s, b) => { if (b.length > 0) b.pop(); });
+      });
+      document.getElementById('btnSideTableAddCol').addEventListener('click', () => {
+        mutateMarkdownTable(getSelectedTableIdx(), (h, s, b) => {
+          h.push(`Kolom ${h.length + 1}`);
+          s.push(':---');
+          b.forEach(r => r.push('Data'));
+        });
+        showToast('Kolom ditambahkan');
+      });
+      document.getElementById('btnSideTableDelCol').addEventListener('click', () => {
+        mutateMarkdownTable(getSelectedTableIdx(), (h, s, b) => {
+          if (h.length > 1) { h.pop(); s.pop(); b.forEach(r => r.pop()); }
+        });
       });
 
       // Custom Dialog Modal
@@ -3649,5 +3990,5 @@
       });
     })();
   </script>
-</body>
-</html>
+
+</body></html>
