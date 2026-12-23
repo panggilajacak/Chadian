@@ -257,6 +257,15 @@
       color: var(--text-normal);
       font-weight: 500;
     }
+    .tree-item.drag-over {
+      background: var(--accent-soft);
+      outline: 1.5px dashed var(--accent);
+      color: #fff;
+    }
+    .sidebar-content.drag-over-root {
+      outline: 1.5px dashed var(--accent);
+      outline-offset: -4px;
+    }
     .tree-item-title {
       flex: 1;
       white-space: nowrap;
@@ -1915,6 +1924,7 @@
 
             const header = document.createElement('div');
             header.className = 'tree-item';
+            header.draggable = true;
             header.innerHTML = `
               <span style="font-size:10px; width:12px; color:var(--text-faint);">${isCollapsed ? '▸' : '▾'}</span>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:0.75;color:#d97706;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
@@ -1924,6 +1934,26 @@
                 <button data-action="new-in-folder" title="Catatan baru di folder ini">+</button>
               </div>
             `;
+            header.addEventListener('dragstart', (e) => {
+              e.stopPropagation();
+              e.dataTransfer.setData('application/x-chadian-drag', JSON.stringify({ type: 'folder', path: sub.path }));
+              e.dataTransfer.effectAllowed = 'move';
+            });
+            header.addEventListener('dragover', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              e.dataTransfer.dropEffect = 'move';
+              header.classList.add('drag-over');
+            });
+            header.addEventListener('dragleave', () => {
+              header.classList.remove('drag-over');
+            });
+            header.addEventListener('drop', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              header.classList.remove('drag-over');
+              handleTreeDrop(e, sub.path);
+            });
             header.addEventListener('click', (e) => {
               if (e.target.closest('button')) {
                 e.stopPropagation();
@@ -1965,6 +1995,26 @@
 
         renderNode(rootNode, el.fileTree);
 
+        // Drop zone for Root Vault
+        el.fileTree.ondragover = (e) => {
+          if (e.target === el.fileTree) {
+            e.preventDefault();
+            el.fileTree.classList.add('drag-over-root');
+          }
+        };
+        el.fileTree.ondragleave = (e) => {
+          if (e.target === el.fileTree) {
+            el.fileTree.classList.remove('drag-over-root');
+          }
+        };
+        el.fileTree.ondrop = (e) => {
+          if (e.target === el.fileTree) {
+            e.preventDefault();
+            el.fileTree.classList.remove('drag-over-root');
+            handleTreeDrop(e, '');
+          }
+        };
+
         // Right-click on empty area of file tree
         el.fileTree.oncontextmenu = (e) => {
           if (e.target === el.fileTree) {
@@ -1981,13 +2031,61 @@
         }
       }
 
+      async function handleTreeDrop(e, targetFolder) {
+        let payload = null;
+        try {
+          payload = JSON.parse(e.dataTransfer.getData('application/x-chadian-drag'));
+        } catch {}
+        if (!payload) return;
+
+        if (payload.type === 'note') {
+          const note = getNoteById(payload.id);
+          if (!note || (note.folder || '') === targetFolder) return;
+          note.folder = targetFolder;
+          if (targetFolder) collapsedFolders.delete(targetFolder);
+          if (vaultMode === 'fs') await saveNoteToDisk(note);
+          else saveVault();
+          if (activeNoteId === note.id) {
+            el.activeFolderBadge.textContent = note.folder ? `Folder: ${note.folder}` : 'Root Vault';
+          }
+          renderFileTree();
+          showToast(`"${note.title}" dipindahkan ke ${targetFolder || 'Root Vault'}`);
+        } else if (payload.type === 'folder') {
+          const srcPath = payload.path;
+          if (!srcPath || srcPath === targetFolder || targetFolder.startsWith(srcPath + '/')) return;
+          const folderName = srcPath.split('/').pop();
+          const newBase = targetFolder ? `${targetFolder}/${folderName}` : folderName;
+          if (newBase === srcPath) return;
+
+          vault.folders = vault.folders.map(f => {
+            if (f === srcPath) return newBase;
+            if (f.startsWith(srcPath + '/')) return newBase + f.slice(srcPath.length);
+            return f;
+          });
+          vault.notes.forEach(n => {
+            if (n.folder === srcPath) n.folder = newBase;
+            else if (n.folder && n.folder.startsWith(srcPath + '/')) n.folder = newBase + n.folder.slice(srcPath.length);
+          });
+          if (targetFolder) collapsedFolders.delete(targetFolder);
+          saveVault();
+          renderFileTree();
+          showToast(`Folder "${folderName}" dipindahkan ke ${targetFolder || 'Root Vault'}`);
+        }
+      }
+
       function createNoteTreeItem(note) {
         const div = document.createElement('div');
         div.className = 'tree-item' + (note.id === activeNoteId && !graphOpen ? ' active' : '');
+        div.draggable = true;
         div.innerHTML = `
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:0.7;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           <span class="tree-item-title">${escapeHtml(note.title || 'Tanpa Judul')}</span>
         `;
+        div.addEventListener('dragstart', (e) => {
+          e.stopPropagation();
+          e.dataTransfer.setData('application/x-chadian-drag', JSON.stringify({ type: 'note', id: note.id }));
+          e.dataTransfer.effectAllowed = 'move';
+        });
         div.addEventListener('click', () => openNote(note.id));
         div.addEventListener('contextmenu', (e) => {
           e.preventDefault();
@@ -2110,32 +2208,41 @@
                 }
               });
             }
-          }
-        ]);
-      }
-
-      function showRootContextMenu(x, y) {
-        openContextMenu(x, y, [
-          { label: '+ Catatan Baru', action: () => createNote('Catatan Baru', '') },
+          },
+          { sep: true },
           {
-            label: '+ Folder Baru',
+            label: 'Hapus Folder',
+            danger: true,
             action: () => {
               openDialog({
-                title: 'Folder Baru',
-                message: 'Masukkan nama folder baru:',
-                showInput: true,
-                confirmText: 'Buat',
-                onConfirm: async (val) => {
-                  if (val && !vault.folders.includes(val)) {
-                    vault.folders.push(val);
-                    if (vaultMode === 'fs') {
-                      try { await ensureDirHandle(val); } catch (err) { console.warn(err); }
-                    } else {
-                      saveVault();
+                title: 'Hapus Folder',
+                message: `Yakin ingin menghapus folder "${folderPath}" beserta semua sub-folder dan catatan di dalamnya?`,
+                confirmText: 'Hapus',
+                onConfirm: async () => {
+                  const notesToRemove = vault.notes.filter(n => n.folder === folderPath || (n.folder && n.folder.startsWith(folderPath + '/')));
+                  if (vaultMode === 'fs') {
+                    for (const n of notesToRemove) {
+                      await deleteNoteFromDisk(n);
                     }
-                    renderFileTree();
-                    showToast(`Folder "${val}" dibuat`);
                   }
+                  const removeIds = new Set(notesToRemove.map(n => n.id));
+                  vault.notes = vault.notes.filter(n => !removeIds.has(n.id));
+                  vault.folders = vault.folders.filter(f => f !== folderPath && !f.startsWith(folderPath + '/'));
+                  collapsedFolders.delete(folderPath);
+                  openTabs = openTabs.filter(id => !removeIds.has(id));
+                  if (removeIds.has(activeNoteId)) {
+                    activeNoteId = openTabs[openTabs.length - 1] || null;
+                    if (activeNoteId) openNote(activeNoteId);
+                    else {
+                      el.editorContainer.style.display = 'none';
+                      if (!graphOpen) el.emptyState.style.display = 'flex';
+                    }
+                  }
+                  if (vaultMode !== 'fs') saveVault();
+                  renderTabs();
+                  renderFileTree();
+                  renderRightSidebar();
+                  showToast(`Folder "${folderPath}" dihapus`);
                 }
               });
             }
@@ -3981,15 +4088,31 @@
 
       // Keyboard Shortcuts
       document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        const mod = e.ctrlKey || e.metaKey;
+        const key = e.key.toLowerCase();
+        if (mod && key === 's') {
           e.preventDefault();
           saveActiveNoteNow(true);
-        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        } else if (mod && key === 'p') {
           e.preventDefault();
           openSwitcher();
-        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+        } else if (mod && key === 'g') {
           e.preventDefault();
           setGraphOpen(!graphOpen);
+        } else if (mod && key === 'e') {
+          e.preventDefault();
+          const next = viewMode === 'edit' ? 'split' : (viewMode === 'split' ? 'preview' : 'edit');
+          setViewMode(next);
+          showToast(`Mode: ${next === 'edit' ? 'Edit' : (next === 'split' ? 'Split' : 'Preview')}`);
+        } else if (mod && e.shiftKey && key === 'n') {
+          e.preventDefault();
+          createNote();
+        } else if (mod && !e.shiftKey && key === 'b' && document.activeElement !== el.editorTextarea) {
+          e.preventDefault();
+          el.sidebarLeft.classList.toggle('collapsed');
+        } else if (mod && e.shiftKey && key === 'b') {
+          e.preventDefault();
+          el.sidebarRight.classList.toggle('collapsed');
         } else if (e.key === 'Escape') {
           closeSwitcher();
           closeDialog();
