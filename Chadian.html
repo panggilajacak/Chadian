@@ -1,0 +1,3496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chadian - Manajemen Pengetahuan Offline</title>
+  <style>
+    :root {
+      --bg-primary: #1e1e1e;
+      --bg-secondary: #252526;
+      --bg-tertiary: #161616;
+      --bg-hover: #2f2f31;
+      --bg-active: #3a3a3d;
+      --border: #333333;
+      --text-normal: #dcddde;
+      --text-muted: #8e9297;
+      --text-faint: #666666;
+      --accent: #7c3aed;
+      --accent-hover: #9061f9;
+      --accent-soft: rgba(124, 58, 237, 0.2);
+      --accent-text: #a855f7;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-normal);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    /* Buttons & Inputs */
+    button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 13px;
+      transition: background 0.15s, color 0.15s;
+    }
+    button:hover {
+      background: var(--bg-hover);
+      color: var(--text-normal);
+    }
+    button.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    button.btn-primary {
+      background: var(--accent);
+      color: #fff;
+      padding: 6px 12px;
+      font-weight: 500;
+    }
+    button.btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    button.btn-danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--danger);
+    }
+
+    input, textarea, select {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      color: var(--text-normal);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* Main App Layout */
+    .app-container {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Left Ribbon */
+    .ribbon {
+      width: 44px;
+      background: var(--bg-tertiary);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ribbon button {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+    .ribbon-spacer {
+      flex: 1;
+    }
+
+    /* Sidebars */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-secondary);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.2s ease, opacity 0.2s ease;
+      overflow: hidden;
+    }
+    .sidebar-left {
+      border-right: 1px solid var(--border);
+    }
+    .sidebar-right {
+      border-left: 1px solid var(--border);
+    }
+    .sidebar.collapsed {
+      width: 0;
+      border: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sidebar-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .vault-bar {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vault-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-normal);
+    }
+    .vault-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      color: var(--accent-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vault-btn-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .vault-btn-row button {
+      font-size: 11.5px;
+      padding: 4px 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-normal);
+    }
+    .vault-btn-row button:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .sidebar-actions {
+      display: flex;
+      gap: 2px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .sidebar-search {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-search input {
+      width: 100%;
+    }
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    /* File Tree */
+    .tree-folder {
+      margin-bottom: 2px;
+    }
+    .tree-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      color: var(--text-muted);
+      user-select: none;
+      font-size: 13px;
+    }
+    .tree-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-normal);
+    }
+    .tree-item.active {
+      background: var(--accent-soft);
+      color: var(--text-normal);
+      font-weight: 500;
+    }
+    .tree-item-title {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tree-item-actions {
+      display: none;
+      gap: 2px;
+    }
+    .tree-item:hover .tree-item-actions {
+      display: flex;
+    }
+    .tree-item-actions button {
+      padding: 2px;
+    }
+    .tree-children {
+      padding-left: 14px;
+      margin-left: 8px;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Custom Context Menu */
+    .context-menu {
+      position: fixed;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px;
+      min-width: 180px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 3000;
+      display: none;
+    }
+    .context-menu.open {
+      display: block;
+    }
+    .context-menu-item {
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: var(--text-normal);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .context-menu-item:hover {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    .context-menu-item.danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--danger);
+    }
+    .context-menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-primary);
+      min-width: 0;
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      height: 36px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      padding: 0 6px;
+      gap: 2px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .tab {
+      height: 30px;
+      padding: 0 10px;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px 6px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 12.5px;
+      max-width: 180px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      flex-shrink: 0;
+    }
+    .tab:hover {
+      background: var(--bg-secondary);
+      color: var(--text-normal);
+    }
+    .tab.active {
+      background: var(--bg-primary);
+      color: var(--text-normal);
+      border-color: var(--border);
+      margin-bottom: -1px;
+      padding-bottom: 1px;
+    }
+    .tab-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-close {
+      padding: 1px;
+      border-radius: 3px;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .tab-close:hover {
+      background: var(--bg-active);
+      color: var(--text-normal);
+    }
+
+    /* Editor Header / Toolbar */
+    .view-header {
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-primary);
+      flex-wrap: wrap;
+    }
+    .note-title-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-normal);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 3px 6px;
+      flex: 1;
+      min-width: 150px;
+    }
+    .note-title-input:focus {
+      background: var(--bg-tertiary);
+      border-color: var(--accent);
+    }
+    .view-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .format-toolbar {
+      padding: 4px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-secondary);
+      overflow-x: auto;
+    }
+    .toolbar-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* Content Panes */
+    .editor-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+    .pane {
+      flex: 1;
+      overflow-y: auto;
+      height: 100%;
+    }
+    .editor-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+    .wikilink-suggest {
+      position: absolute;
+      bottom: 16px;
+      left: 28px;
+      right: 28px;
+      max-width: 340px;
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--bg-secondary);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 400;
+      display: none;
+      padding: 4px;
+    }
+    .wikilink-suggest.open {
+      display: block;
+    }
+    .wikilink-suggest-item {
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-normal);
+    }
+    .wikilink-suggest-item:hover,
+    .wikilink-suggest-item.selected {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    .editor-textarea {
+      flex: 1;
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      background: var(--bg-primary);
+      color: var(--text-normal);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.65;
+      padding: 20px 28px;
+      resize: none;
+      outline: none;
+    }
+    .preview-pane {
+      padding: 20px 32px;
+      line-height: 1.7;
+      font-size: 14.5px;
+    }
+
+    /* Markdown Preview Styles */
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      color: #fff;
+      margin: 1.2em 0 0.5em;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .markdown-body h1 { font-size: 1.9em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+    .markdown-body h2 { font-size: 1.45em; border-bottom: 1px solid #2b2b2b; padding-bottom: 0.2em; }
+    .markdown-body h3 { font-size: 1.2em; }
+    .markdown-body p { margin: 0.7em 0; }
+    .markdown-body ul, .markdown-body ol { margin: 0.6em 0; padding-left: 1.8em; }
+    .markdown-body li { margin: 0.25em 0; }
+    .markdown-body blockquote {
+      border-left: 3px solid var(--accent);
+      padding: 6px 14px;
+      margin: 0.8em 0;
+      background: rgba(124, 58, 237, 0.08);
+      color: #c4c6ca;
+      border-radius: 0 5px 5px 0;
+    }
+    .markdown-body code {
+      font-family: var(--font-mono);
+      background: #2b2b2e;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.9em;
+      color: #e5c07b;
+    }
+    .markdown-body pre {
+      background: #141416;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      margin: 0.9em 0;
+    }
+    .markdown-body pre code {
+      background: transparent;
+      padding: 0;
+      color: #dcddde;
+    }
+    .markdown-body hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5em 0;
+    }
+    .markdown-body table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      text-align: left;
+    }
+    .markdown-body th {
+      background: var(--bg-secondary);
+      font-weight: 600;
+    }
+    .markdown-body .wikilink {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-decoration-color: rgba(168, 85, 247, 0.4);
+      cursor: pointer;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .markdown-body .wikilink:hover {
+      background: var(--accent-soft);
+      text-decoration-color: var(--accent-text);
+    }
+    .markdown-body .wikilink.missing {
+      color: #f472b6;
+      opacity: 0.85;
+    }
+    .markdown-body .md-tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      padding: 1px 8px;
+      border-radius: 12px;
+      font-size: 0.85em;
+      cursor: pointer;
+    }
+    .markdown-body .md-tag:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .markdown-body .external-link {
+      color: #60a5fa;
+      text-decoration: underline;
+    }
+    .markdown-body .external-link:hover {
+      color: #93c5fd;
+    }
+    .markdown-body .checklist-item {
+      list-style: none;
+      margin-left: -1.4em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .markdown-body .checklist-item input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Graph View */
+    .graph-container {
+      flex: 1;
+      position: relative;
+      background: #141416;
+      overflow: hidden;
+      display: none;
+    }
+    .graph-container.active {
+      display: block;
+    }
+    #graphCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #graphCanvas:active {
+      cursor: grabbing;
+    }
+    .graph-controls {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(37, 37, 38, 0.9);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 220px;
+      font-size: 12px;
+    }
+    .graph-controls label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text-normal);
+    }
+    .graph-info {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(22, 22, 22, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Right Sidebar Panels */
+    .panel-section {
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      padding: 0 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .panel-list-item {
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-normal);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .panel-list-item:hover {
+      background: var(--bg-hover);
+      color: var(--accent-text);
+    }
+    .panel-empty {
+      font-size: 12px;
+      color: var(--text-faint);
+      padding: 4px 8px;
+      font-style: italic;
+    }
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin: 2px;
+      cursor: pointer;
+    }
+    .tag-pill:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 26px;
+      background: var(--bg-tertiary);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      margin-right: 5px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12vh;
+      z-index: 1000;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 90%;
+      max-width: 500px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 12px 16px;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .switcher-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .switcher-item {
+      padding: 8px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .switcher-item:hover, .switcher-item.selected {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 36px;
+      right: 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--accent);
+      color: var(--text-normal);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 2000;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Empty State */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 26px;
+        z-index: 500;
+        box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      }
+      .sidebar-left { left: 44px; }
+      .sidebar-right { right: 0; }
+      .editor-area.mode-split {
+        flex-direction: column;
+      }
+      .editor-area.mode-split .editor-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Left Ribbon -->
+    <div class="ribbon">
+      <button id="btnToggleLeft" title="Tampilkan/Sembunyikan Sidebar Kiri">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <button id="btnQuickSwitcher" title="Pencarian Cepat (Ctrl+P)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button id="btnToggleGraph" title="Buka/Tutup Graph View (Ctrl+G)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </button>
+      <div class="ribbon-spacer"></div>
+      <button id="btnToggleRight" title="Tampilkan/Sembunyikan Sidebar Kanan">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+      </button>
+    </div>
+
+    <!-- Left Sidebar (File Explorer) -->
+    <aside class="sidebar sidebar-left" id="sidebarLeft">
+      <div class="sidebar-header">
+        <span>Penjelajah Vault</span>
+        <span id="noteCountBadge" style="color: var(--accent-text);">0</span>
+      </div>
+      <div class="vault-bar">
+        <div class="vault-name-row">
+          <span class="vault-badge" id="vaultNameDisplay" title="Vault aktif saat ini">Vault: LocalStorage</span>
+          <button id="btnResetApp" class="btn-danger" title="Reset & mulai ulang aplikasi dari kosong" style="font-size:10.5px; padding:2px 6px;">Reset</button>
+        </div>
+        <div class="vault-btn-row">
+          <button id="btnOpenVaultFolder" title="Pilih folder lokal di komputer sebagai Vault aktif">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Buka Folder Vault
+          </button>
+          <button id="btnReconnectVault" style="display:none;" title="Muat ulang folder Vault terakhir">Muat Ulang</button>
+        </div>
+      </div>
+      <div class="sidebar-actions">
+        <button id="btnNewNote" title="Catatan Baru">+ Catatan</button>
+        <button id="btnNewFolder" title="Folder Baru">+ Folder</button>
+        <button id="btnImportMd" title="Impor File .md">Impor .md</button>
+        <button id="btnExportZip" title="Ekspor Vault (.zip) termasuk folder kosong">Ekspor ZIP</button>
+        <button id="btnImportZip" title="Impor Vault (.zip) termasuk folder kosong">Impor ZIP</button>
+        <button id="btnExportVault" title="Ekspor Vault (.json)">Ekspor JSON</button>
+        <button id="btnImportVault" title="Impor Vault (.json)">Impor JSON</button>
+        <button id="btnGDriveModal" title="Cadangkan & Restore Vault ke Google Drive" style="border: 1px solid rgba(59,130,246,0.4); color: #60a5fa;">Google Drive</button>
+      </div>
+      <div class="sidebar-search">
+        <input type="text" id="sidebarSearchInput" placeholder="Cari catatan atau #tag..." />
+      </div>
+      <div class="sidebar-content" id="fileTree"></div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div class="tab-bar" id="tabBar"></div>
+
+      <!-- Editor View -->
+      <div id="editorContainer" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+        <div class="view-header">
+          <input type="text" class="note-title-input" id="noteTitleInput" placeholder="Judul Catatan..." />
+          <div class="view-controls">
+            <button id="btnModeEdit" title="Mode Edit Saja">Edit</button>
+            <button id="btnModeSplit" class="active" title="Mode Terbagi (Edit + Preview)">Split</button>
+            <button id="btnModePreview" title="Mode Preview Saja">Preview</button>
+            <div class="toolbar-divider"></div>
+            <button id="btnSaveManual" title="Simpan catatan sekarang (Ctrl+S)">Simpan</button>
+            <button id="btnDownloadMd" title="Unduh catatan sebagai .md">Unduh .md</button>
+            <button id="btnDeleteNote" class="btn-danger" title="Hapus catatan ini">Hapus</button>
+          </div>
+        </div>
+
+        <div class="format-toolbar" id="formatToolbar">
+          <button data-format="bold" title="Tebal"><strong>B</strong></button>
+          <button data-format="italic" title="Miring"><em>I</em></button>
+          <button data-format="h2" title="Heading 2">H2</button>
+          <button data-format="h3" title="Heading 3">H3</button>
+          <div class="toolbar-divider"></div>
+          <button data-format="wikilink" title="Tautan Internal [[ ]]">[[ ]]</button>
+          <button data-format="link" title="Link Eksternal [teks](url)">[ Link ]</button>
+          <button data-format="tag" title="Tambah Tag #">#tag</button>
+          <button data-format="code" title="Blok Kode">&lt;/&gt;</button>
+          <button data-format="quote" title="Kutipan">&ldquo;&rdquo;</button>
+          <button data-format="checklist" title="Daftar Tugas">[ ]</button>
+          <button data-format="table" title="Sisipkan Tabel">Tabel</button>
+          <button data-format="hr" title="Garis Pemisah">---</button>
+          <div class="toolbar-divider"></div>
+          <button data-format="indent" title="Geser Kanan / Tab (Buat Sublist)">⇥ Tab</button>
+          <button data-format="outdent" title="Geser Kiri (Shift+Tab)">⇤</button>
+        </div>
+
+        <div class="editor-area mode-split" id="editorArea">
+          <div class="pane editor-pane" id="editorPane">
+            <textarea class="editor-textarea" id="editorTextarea" placeholder="Mulai menulis dengan Markdown... Gunakan [[Nama Catatan]] untuk menautkan catatan lain atau #tag untuk kategori."></textarea>
+            <div class="wikilink-suggest" id="wikilinkSuggest"></div>
+          </div>
+          <div class="pane preview-pane markdown-body" id="previewPane"></div>
+        </div>
+      </div>
+
+      <!-- Graph View -->
+      <div class="graph-container" id="graphContainer">
+        <canvas id="graphCanvas"></canvas>
+        <div class="graph-controls">
+          <div style="font-weight: 600; color: #fff; display: flex; justify-content: space-between; align-items: center;">
+            <span>Kontrol Grafik</span>
+            <button id="btnCloseGraph" style="padding: 2px 6px;">✕</button>
+          </div>
+          <input type="text" id="graphFilterInput" placeholder="Filter node / #tag..." />
+          <label>
+            <input type="checkbox" id="graphShowLabels" checked />
+            Tampilkan label judul
+          </label>
+          <button id="btnResetGraph" class="btn-primary" style="width: 100%; margin-top: 4px;">Reset Posisi & Zoom</button>
+        </div>
+        <div class="graph-info">
+          Klik node untuk membuka catatan • Seret node untuk memindahkan • Scroll untuk zoom • Seret latar untuk geser
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="emptyState" style="display: none;">
+        <h2>Belum ada catatan yang dibuka</h2>
+        <p>Pilih catatan di sebelah kiri, buat catatan baru, atau tekan <strong>Ctrl+P</strong>.</p>
+        <button class="btn-primary" id="btnEmptyNewNote">+ Buat Catatan Baru</button>
+      </div>
+    </main>
+
+    <!-- Right Sidebar (Backlinks, Outgoing, Tags) -->
+    <aside class="sidebar sidebar-right" id="sidebarRight">
+      <div class="sidebar-header">
+        <span>Koneksi & Tag</span>
+      </div>
+      <div class="sidebar-content">
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>Tautan Balik (Backlinks)</span>
+            <span id="backlinkCount">0</span>
+          </div>
+          <div id="backlinksList"></div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>Tautan Keluar</span>
+            <span id="outgoingCount">0</span>
+          </div>
+          <div id="outgoingList"></div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>Semua Tag di Vault</span>
+          </div>
+          <div id="tagsList"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Status Bar -->
+  <footer class="status-bar">
+    <div class="status-group">
+      <span><span class="status-dot" id="statusDot"></span><span id="saveStatus">Tersimpan di localStorage</span></span>
+      <span id="activeFolderBadge"></span>
+    </div>
+    <div class="status-group">
+      <span id="wordCount">0 kata</span>
+      <span id="charCount">0 karakter</span>
+    </div>
+  </footer>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="fileInputMd" accept=".md,.txt,.markdown" style="display: none;" />
+  <input type="file" id="fileInputJson" accept=".json" style="display: none;" />
+  <input type="file" id="fileInputZip" accept=".zip" style="display: none;" />
+  <input type="file" id="fileInputDirectory" webkitdirectory directory multiple style="display: none;" />
+
+  <!-- Quick Switcher Modal -->
+  <div class="modal-overlay" id="switcherModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Pencarian Cepat (Ctrl+P)</span>
+        <button id="btnCloseSwitcher">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" class="switcher-input" id="switcherInput" placeholder="Ketik judul catatan atau buat baru..." />
+        <div id="switcherResults"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prompt Modal (New Folder / Confirm Delete) -->
+  <div class="modal-overlay" id="dialogModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="dialogTitle">Konfirmasi</span>
+        <button id="btnCloseDialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="dialogMessage" style="margin-bottom: 10px;"></p>
+        <input type="text" id="dialogInput" style="width: 100%; display: none;" />
+      </div>
+      <div class="modal-footer">
+        <button id="btnDialogCancel">Batal</button>
+        <button id="btnDialogConfirm" class="btn-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Drive Backup/Restore Modal -->
+  <div class="modal-overlay" id="gdriveModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Cadangkan & Restore Google Drive</span>
+        <button id="btnCloseGDrive">✕</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 10px;">
+        <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5;">
+          Masukkan <strong>Google OAuth Client ID</strong> Anda (tipe Web Application) dari Google Cloud Console dengan scope <code>drive.file</code> untuk mencadangkan dan memulihkan Vault (format <code>.zip</code> termasuk folder kosong).
+        </p>
+        <label style="font-size: 12px; color: var(--text-normal);">
+          Google Client ID:
+          <input type="text" id="gdriveClientIdInput" placeholder="contoh: 123456-abc.apps.googleusercontent.com" style="width: 100%; margin-top: 4px;" />
+        </label>
+        <div id="gdriveStatus" style="font-size: 12px; color: var(--text-muted); padding: 6px 8px; background: var(--bg-tertiary); border-radius: 5px; border: 1px solid var(--border);">
+          Status: Belum terhubung
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="btnGDriveConnect" class="btn-primary">Hubungkan Akun Google</button>
+          <button id="btnGDriveBackup" style="border: 1px solid var(--border); color: var(--text-normal);">Cadangkan ke Drive</button>
+          <button id="btnGDriveRestore" style="border: 1px solid var(--border); color: var(--text-normal);">Restore dari Drive</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnGDriveCloseFooter">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Custom Context Menu -->
+  <div class="context-menu" id="contextMenu"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'obsidian_lokal_vault_v1';
+
+      // Initial Empty Vault (tanpa file & folder bawaan)
+      const DEFAULT_VAULT = {
+        folders: [],
+        notes: []
+      };
+
+      // App State
+      let vault = { folders: [], notes: [] };
+      let openTabs = [];
+      let activeNoteId = null;
+      let viewMode = 'split'; // 'edit' | 'split' | 'preview'
+      let graphOpen = false;
+      let collapsedFolders = new Set();
+      let saveTimer = null;
+
+      // Local Folder Vault State (File System Access API + IndexedDB)
+      const IDB_NAME = 'obsidian_lokal_idb';
+      const IDB_STORE = 'vault_handles';
+      const IDB_KEY_LAST = 'last_dir_handle';
+      let vaultMode = 'localStorage'; // 'localStorage' | 'fs' | 'readonly_dir'
+      let rootDirHandle = null;
+      let activeVaultName = 'LocalStorage';
+      let fileHandleMap = new Map(); // note.id -> FileSystemFileHandle
+      let dirHandleMap = new Map();  // folderPath -> FileSystemDirectoryHandle
+
+      // DOM Elements
+      const el = {
+        sidebarLeft: document.getElementById('sidebarLeft'),
+        sidebarRight: document.getElementById('sidebarRight'),
+        fileTree: document.getElementById('fileTree'),
+        noteCountBadge: document.getElementById('noteCountBadge'),
+        vaultNameDisplay: document.getElementById('vaultNameDisplay'),
+        btnResetApp: document.getElementById('btnResetApp'),
+        btnReconnectVault: document.getElementById('btnReconnectVault'),
+        sidebarSearchInput: document.getElementById('sidebarSearchInput'),
+        tabBar: document.getElementById('tabBar'),
+        editorContainer: document.getElementById('editorContainer'),
+        editorArea: document.getElementById('editorArea'),
+        editorPane: document.getElementById('editorPane'),
+        previewPane: document.getElementById('previewPane'),
+        editorTextarea: document.getElementById('editorTextarea'),
+        wikilinkSuggest: document.getElementById('wikilinkSuggest'),
+        noteTitleInput: document.getElementById('noteTitleInput'),
+        formatToolbar: document.getElementById('formatToolbar'),
+        graphContainer: document.getElementById('graphContainer'),
+        graphCanvas: document.getElementById('graphCanvas'),
+        graphFilterInput: document.getElementById('graphFilterInput'),
+        graphShowLabels: document.getElementById('graphShowLabels'),
+        emptyState: document.getElementById('emptyState'),
+        backlinksList: document.getElementById('backlinksList'),
+        backlinkCount: document.getElementById('backlinkCount'),
+        outgoingList: document.getElementById('outgoingList'),
+        outgoingCount: document.getElementById('outgoingCount'),
+        tagsList: document.getElementById('tagsList'),
+        saveStatus: document.getElementById('saveStatus'),
+        statusDot: document.getElementById('statusDot'),
+        activeFolderBadge: document.getElementById('activeFolderBadge'),
+        wordCount: document.getElementById('wordCount'),
+        charCount: document.getElementById('charCount'),
+        toast: document.getElementById('toast'),
+        switcherModal: document.getElementById('switcherModal'),
+        switcherInput: document.getElementById('switcherInput'),
+        switcherResults: document.getElementById('switcherResults'),
+        dialogModal: document.getElementById('dialogModal'),
+        dialogTitle: document.getElementById('dialogTitle'),
+        dialogMessage: document.getElementById('dialogMessage'),
+        dialogInput: document.getElementById('dialogInput'),
+        btnDialogCancel: document.getElementById('btnDialogCancel'),
+        btnDialogConfirm: document.getElementById('btnDialogConfirm'),
+        gdriveModal: document.getElementById('gdriveModal'),
+        gdriveClientIdInput: document.getElementById('gdriveClientIdInput'),
+        gdriveStatus: document.getElementById('gdriveStatus'),
+        fileInputMd: document.getElementById('fileInputMd'),
+        fileInputJson: document.getElementById('fileInputJson'),
+        fileInputZip: document.getElementById('fileInputZip'),
+        fileInputDirectory: document.getElementById('fileInputDirectory'),
+        contextMenu: document.getElementById('contextMenu')
+      };
+
+      // --- IndexedDB Helpers for Saving Last Folder Handle ---
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveLastDirHandle(handle) {
+        try {
+          const db = await openIDB();
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(handle, IDB_KEY_LAST);
+        } catch (err) {
+          console.warn('Gagal menyimpan handle folder ke IndexedDB:', err);
+        }
+      }
+
+      async function loadLastDirHandle() {
+        try {
+          const db = await openIDB();
+          return await new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_KEY_LAST);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        } catch {
+          return null;
+        }
+      }
+
+      async function saveActiveNoteNow(showNotif = true) {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        clearTimeout(saveTimer);
+        note.content = el.editorTextarea.value;
+        note.updatedAt = Date.now();
+        if (vaultMode === 'fs') {
+          await saveNoteToDisk(note, showNotif);
+        } else {
+          saveVault();
+          if (showNotif) {
+            if (vaultMode === 'readonly_dir') {
+              showToast('Tersimpan di browser. Untuk mengubah file asli, gunakan "Buka Folder Vault" di Chrome/Edge.');
+            } else {
+              showToast('Catatan berhasil disimpan di localStorage');
+            }
+          }
+        }
+        renderRightSidebar();
+      }
+
+      async function verifyPermission(handle, mode = 'readwrite') {
+        const opts = { mode };
+        if ((await handle.queryPermission(opts)) === 'granted') return true;
+        if ((await handle.requestPermission(opts)) === 'granted') return true;
+        return false;
+      }
+
+      function updateVaultUI() {
+        el.vaultNameDisplay.textContent = `Vault: ${activeVaultName}`;
+        if (vaultMode === 'fs') {
+          el.saveStatus.textContent = 'Tersimpan ke Folder Lokal';
+          el.statusDot.style.background = 'var(--success)';
+        } else if (vaultMode === 'readonly_dir') {
+          el.saveStatus.textContent = 'Tersimpan di localStorage (Mode Fallback)';
+          el.statusDot.style.background = '#f59e0b';
+        } else {
+          el.saveStatus.textContent = 'Tersimpan di localStorage';
+          el.statusDot.style.background = 'var(--success)';
+        }
+      }
+
+      function sanitizeFileName(name) {
+        const clean = (name || 'Catatan').replace(/[\\/:*?"<>|]/g, '_').trim();
+        return clean || 'Catatan';
+      }
+
+      async function ensureDirHandle(folderPath) {
+        if (!rootDirHandle || !folderPath) return rootDirHandle;
+        if (dirHandleMap.has(folderPath)) return dirHandleMap.get(folderPath);
+        const parts = folderPath.split('/').filter(Boolean);
+        let current = rootDirHandle;
+        let acc = '';
+        for (const part of parts) {
+          acc = acc ? `${acc}/${part}` : part;
+          current = await current.getDirectoryHandle(part, { create: true });
+          dirHandleMap.set(acc, current);
+        }
+        return current;
+      }
+
+      async function scanDirectoryRecursive(dirHandle, folderPath = '', outNotes = [], outFolders = []) {
+        dirHandleMap.set(folderPath, dirHandle);
+        if (folderPath && !outFolders.includes(folderPath)) {
+          outFolders.push(folderPath);
+        }
+        for await (const [name, entry] of dirHandle.entries()) {
+          if (name.startsWith('.')) continue; // skip hidden folders like .obsidian / .git
+          if (entry.kind === 'directory') {
+            const subPath = folderPath ? `${folderPath}/${name}` : name;
+            if (!outFolders.includes(subPath)) {
+              outFolders.push(subPath);
+            }
+            await scanDirectoryRecursive(entry, subPath, outNotes, outFolders);
+          } else if (entry.kind === 'file' && /\.(md|txt|markdown)$/i.test(name)) {
+            const file = await entry.getFile();
+            const content = await file.text();
+            const title = name.replace(/\.(md|txt|markdown)$/i, '');
+            const noteId = generateId();
+            fileHandleMap.set(noteId, entry);
+            outNotes.push({
+              id: noteId,
+              title,
+              folder: folderPath,
+              fileName: name,
+              content,
+              updatedAt: file.lastModified || Date.now()
+            });
+          }
+        }
+      }
+
+      async function renameNoteOnDisk(note, oldTitle, oldFileName) {
+        if (vaultMode !== 'fs' || !rootDirHandle || !note) return;
+        const newFileName = `${sanitizeFileName(note.title)}.md`;
+        if (newFileName === oldFileName) return;
+        try {
+          const dir = await ensureDirHandle(note.folder);
+          const newHandle = await dir.getFileHandle(newFileName, { create: true });
+          const writable = await newHandle.createWritable();
+          await writable.write(note.content);
+          await writable.close();
+          if (oldFileName && dir.removeEntry) {
+            try { await dir.removeEntry(oldFileName); } catch {}
+          }
+          note.fileName = newFileName;
+          fileHandleMap.set(note.id, newHandle);
+          el.saveStatus.textContent = 'Tersimpan ke Folder Lokal';
+        } catch (err) {
+          console.warn('Gagal mengganti nama file di disk:', err);
+        }
+      }
+
+      async function deleteNoteFromDisk(note) {
+        if (vaultMode !== 'fs' || !rootDirHandle || !note) return;
+        try {
+          const dir = await ensureDirHandle(note.folder);
+          const fileName = note.fileName || `${sanitizeFileName(note.title)}.md`;
+          if (dir && dir.removeEntry) {
+            await dir.removeEntry(fileName);
+          }
+          fileHandleMap.delete(note.id);
+        } catch (err) {
+          console.warn('Gagal menghapus file dari disk:', err);
+        }
+      }
+
+      async function saveNoteToDisk(note) {
+        if (vaultMode !== 'fs' || !rootDirHandle || !note) return;
+        try {
+          let handle = fileHandleMap.get(note.id);
+          if (!handle) {
+            const dir = await ensureDirHandle(note.folder);
+            const fileName = note.fileName || `${sanitizeFileName(note.title)}.md`;
+            handle = await dir.getFileHandle(fileName, { create: true });
+            note.fileName = fileName;
+            fileHandleMap.set(note.id, handle);
+          }
+          const writable = await handle.createWritable();
+          await writable.write(note.content);
+          await writable.close();
+          el.saveStatus.textContent = 'Tersimpan ke Folder Lokal';
+          el.statusDot.style.background = 'var(--success)';
+        } catch (err) {
+          console.warn('Gagal menyimpan file ke disk:', err);
+          el.saveStatus.textContent = 'Gagal menyimpan ke disk';
+          el.statusDot.style.background = 'var(--danger)';
+        }
+      }
+
+      async function openFolderWithFS(dirHandle) {
+        try {
+          const hasPerm = await verifyPermission(dirHandle, 'readwrite');
+          if (!hasPerm) {
+            showToast('Izin akses folder ditolak.');
+            return;
+          }
+          rootDirHandle = dirHandle;
+          vaultMode = 'fs';
+          activeVaultName = dirHandle.name || 'Folder Lokal';
+          fileHandleMap.clear();
+          dirHandleMap.clear();
+
+          const outNotes = [];
+          const outFolders = [];
+          await scanDirectoryRecursive(dirHandle, '', outNotes, outFolders);
+
+          vault = { folders: [...new Set(outFolders)], notes: outNotes };
+          collapsedFolders = new Set(vault.folders);
+          openTabs = [];
+          activeNoteId = null;
+          await saveLastDirHandle(dirHandle);
+          el.btnReconnectVault.style.display = 'inline-flex';
+          el.btnReconnectVault.textContent = `Muat "${activeVaultName}"`;
+          updateVaultUI();
+          renderFileTree();
+          renderRightSidebar();
+          if (vault.notes.length > 0) {
+            openNote(vault.notes[0].id);
+          } else {
+            el.editorContainer.style.display = 'none';
+            el.emptyState.style.display = 'flex';
+          }
+          showToast(`Vault "${activeVaultName}" dimuat (${outNotes.length} catatan, ${outFolders.length} folder)`);
+        } catch (err) {
+          console.warn('Gagal membuka folder vault:', err);
+          showToast('Gagal membuka folder lokal.');
+        }
+      }
+
+      async function handleOpenVaultFolderClick() {
+        if ('showDirectoryPicker' in window) {
+          try {
+            const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            await openFolderWithFS(handle);
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            console.warn('Fallback ke webkitdirectory:', err);
+            el.fileInputDirectory.click();
+          }
+        } else {
+          el.fileInputDirectory.click();
+        }
+      }
+
+      // --- CORE HELPERS ---
+      function generateId() {
+        return 'note-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function showToast(message) {
+        if (!el.toast) return;
+        el.toast.textContent = message;
+        el.toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.toast.classList.remove('show'), 2600);
+      }
+
+      function loadVault() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.notes)) {
+              vault = { folders: Array.isArray(parsed.folders) ? parsed.folders : [], notes: parsed.notes };
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('Gagal memuat vault dari localStorage:', e);
+        }
+        vault = JSON.parse(JSON.stringify(DEFAULT_VAULT));
+        saveVault(true);
+      }
+
+      function saveVault(silent = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(vault));
+          if (!silent && el.saveStatus) {
+            el.saveStatus.textContent = 'Tersimpan di localStorage';
+            el.statusDot.style.background = 'var(--success)';
+          }
+        } catch (e) {
+          console.warn('Gagal menyimpan vault ke localStorage:', e);
+        }
+      }
+
+      function getNoteById(id) {
+        return vault.notes.find(n => n.id === id) || null;
+      }
+
+      function getNoteByTitle(title) {
+        if (!title) return null;
+        const t = title.trim().toLowerCase();
+        return vault.notes.find(n => n.title.trim().toLowerCase() === t) || null;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function extractWikiLinks(content) {
+        const links = [];
+        const seen = new Set();
+        const re = /\[\[([^\]]+)\]\]/g;
+        let m;
+        while ((m = re.exec(content || '')) !== null) {
+          const name = m[1].split('|')[0].trim();
+          const key = name.toLowerCase();
+          if (name && !seen.has(key)) {
+            seen.add(key);
+            links.push(name);
+          }
+        }
+        return links;
+      }
+
+      function extractTags(content) {
+        const tags = [];
+        const seen = new Set();
+        const stripped = (content || '').replace(/```[\s\S]*?```/g, '');
+        const re = /(^|\s)(#[a-zA-Z0-9_\-]+)/g;
+        let m;
+        while ((m = re.exec(stripped)) !== null) {
+          const tag = m[2];
+          if (!seen.has(tag)) {
+            seen.add(tag);
+            tags.push(tag);
+          }
+        }
+        return tags;
+      }
+
+      function renderMarkdown(md) {
+        if (!md) return '';
+        let html = escapeHtml(md);
+
+        // Code blocks
+        const codeBlocks = [];
+        html = html.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push(`<pre><code>${code}</code></pre>`);
+          return `@@CODEBLOCK_${idx}@@`;
+        });
+
+        // Inline code
+        html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
+        // Headings
+        html = html.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
+        html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
+        html = html.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
+
+        // Tables (Markdown GFM style)
+        html = html.replace(/((?:^\|.*\|[ \t]*\n?)+)/gm, (block) => {
+          const rows = block.trim().split('\n').map(r => r.trim()).filter(Boolean);
+          if (rows.length < 2) return block;
+          const isSep = /^\|[\s:|\-]+\|$/.test(rows[1]);
+          if (!isSep) return block;
+
+          const parseRow = (row) => row.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+          const headers = parseRow(rows[0]);
+          const alignments = parseRow(rows[1]).map(cell => {
+            if (cell.startsWith(':') && cell.endsWith(':')) return 'center';
+            if (cell.endsWith(':')) return 'right';
+            return 'left';
+          });
+
+          const thead = `<thead><tr>${headers.map((h, i) => `<th style="text-align:${alignments[i] || 'left'}">${h}</th>`).join('')}</tr></thead>`;
+          const bodyRows = rows.slice(2).map(r => {
+            const cells = parseRow(r);
+            return `<tr>${headers.map((_, i) => `<td style="text-align:${alignments[i] || 'left'}">${cells[i] || ''}</td>`).join('')}</tr>`;
+          }).join('');
+
+          return `<table>${thead}<tbody>${bodyRows}</tbody></table>`;
+        });
+
+        // Horizontal rule
+        html = html.replace(/^---$/gm, '<hr />');
+
+        // Blockquotes
+        html = html.replace(/^&gt;\s?(.+)$/gm, '<blockquote>$1</blockquote>');
+
+        // Bold & Italic
+        html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+        // WikiLinks [[Title]]
+        html = html.replace(/\[\[([^\]]+)\]\]/g, (_, inner) => {
+          const target = inner.split('|')[0].trim();
+          const label = inner.split('|')[1] ? inner.split('|')[1].trim() : target;
+          const exists = !!getNoteByTitle(target);
+          return `<span class="wikilink${exists ? '' : ' missing'}" data-wikilink="${target}">${label}</span>`;
+        });
+
+        // Tags #tag (dijalankan sebelum link eksternal agar tidak merusak atribut HTML)
+        html = html.replace(/(^|\s)(#[a-zA-Z0-9_\-]+)/g, '$1<span class="md-tag" data-tag="$2">$2</span>');
+
+        // External Links [label](https://...)
+        html = html.replace(/\[([^\[\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="external-link">${label}</a>`;
+        });
+
+        // Parse Lists (Ordered, Unordered `-`/`*`, Checklist) with nesting + Paragraphs
+        const lines = html.split('\n');
+        const out = [];
+        const listStack = []; // [{ type: 'ul'|'ol', indent: number }]
+
+        function closeListsDownTo(targetIndent = -1) {
+          while (listStack.length > 0 && listStack[listStack.length - 1].indent > targetIndent) {
+            const popped = listStack.pop();
+            out.push(`</${popped.type}>`);
+          }
+        }
+
+        for (const line of lines) {
+          const t = line.trim();
+          const leadingSpaces = (line.match(/^(\s*)/)[1] || '').replace(/\t/g, '  ').length;
+
+          const checkMatch = line.match(/^\s*[-*]\s+\[( |x|X)\]\s+(.*)$/);
+          const ulMatch = !checkMatch && line.match(/^\s*[-*]\s+(.*)$/);
+          const olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+
+          if (checkMatch || ulMatch || olMatch) {
+            const listType = olMatch ? 'ol' : 'ul';
+            if (listStack.length === 0) {
+              listStack.push({ type: listType, indent: leadingSpaces });
+              out.push(`<${listType}>`);
+            } else {
+              const top = listStack[listStack.length - 1];
+              if (leadingSpaces > top.indent) {
+                listStack.push({ type: listType, indent: leadingSpaces });
+                out.push(`<${listType}>`);
+              } else if (leadingSpaces < top.indent) {
+                closeListsDownTo(leadingSpaces);
+                if (listStack.length === 0 || listStack[listStack.length - 1].type !== listType) {
+                  if (listStack.length > 0 && listStack[listStack.length - 1].indent === leadingSpaces) {
+                    out.push(`</${listStack.pop().type}>`);
+                  }
+                  listStack.push({ type: listType, indent: leadingSpaces });
+                  out.push(`<${listType}>`);
+                }
+              } else if (top.type !== listType) {
+                out.push(`</${listStack.pop().type}>`);
+                listStack.push({ type: listType, indent: leadingSpaces });
+                out.push(`<${listType}>`);
+              }
+            }
+
+            if (checkMatch) {
+              const isChecked = checkMatch[1].toLowerCase() === 'x';
+              const txt = checkMatch[2];
+              out.push(`<li class="checklist-item"><input type="checkbox"${isChecked ? ' checked' : ''} data-line-text="${txt.replace(/"/g, '&quot;')}" /><span>${isChecked ? `<s>${txt}</s>` : txt}</span></li>`);
+            } else if (ulMatch) {
+              out.push(`<li>${ulMatch[1]}</li>`);
+            } else {
+              out.push(`<li>${olMatch[1]}</li>`);
+            }
+            continue;
+          }
+
+          closeListsDownTo(-1);
+          if (!t) {
+            out.push('');
+          } else if (/^<(h[1-4]|blockquote|hr|pre|table|thead|tbody|tr|th|td)/.test(t) || t.startsWith('@@CODEBLOCK_')) {
+            out.push(t);
+          } else {
+            out.push(`<p>${line}</p>`);
+          }
+        }
+        closeListsDownTo(-1);
+        html = out.join('\n');
+
+        // Restore code blocks
+        html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => codeBlocks[Number(i)] || '');
+        return html;
+      }
+
+      // Render File Tree (Nested Folders & Sub-folders)
+      function renderFileTree() {
+        const query = el.sidebarSearchInput.value.trim().toLowerCase();
+        el.noteCountBadge.textContent = vault.notes.length;
+        el.fileTree.innerHTML = '';
+
+        const filteredNotes = vault.notes.filter(n => {
+          if (!query) return true;
+          return n.title.toLowerCase().includes(query) || n.content.toLowerCase().includes(query);
+        });
+
+        // Build nested folder tree structure
+        const rootNode = { name: '', path: '', folders: new Map(), notes: [] };
+
+        function ensureFolderNode(path) {
+          if (!path) return rootNode;
+          const parts = path.split('/').filter(Boolean);
+          let current = rootNode;
+          let acc = '';
+          for (const part of parts) {
+            acc = acc ? `${acc}/${part}` : part;
+            if (!current.folders.has(part)) {
+              current.folders.set(part, { name: part, path: acc, folders: new Map(), notes: [] });
+            }
+            current = current.folders.get(part);
+          }
+          return current;
+        }
+
+        if (!query) {
+          vault.folders.forEach(f => ensureFolderNode(f));
+        }
+        filteredNotes.forEach(n => {
+          ensureFolderNode(n.folder || '').notes.push(n);
+        });
+
+        function renderNode(node, container) {
+          const folderNames = [...node.folders.keys()].sort((a, b) => a.localeCompare(b));
+          folderNames.forEach(name => {
+            const sub = node.folders.get(name);
+            const isCollapsed = collapsedFolders.has(sub.path) && !query;
+            const totalNotes = countNotesInNode(sub);
+
+            const folderDiv = document.createElement('div');
+            folderDiv.className = 'tree-folder';
+
+            const header = document.createElement('div');
+            header.className = 'tree-item';
+            header.innerHTML = `
+              <span style="font-size:10px; width:12px; color:var(--text-faint);">${isCollapsed ? '▸' : '▾'}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:0.75;color:#d97706;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span class="tree-item-title" style="font-weight:500;">${escapeHtml(sub.name)}</span>
+              <span style="font-size:11px; color:var(--text-faint);">${totalNotes}</span>
+              <div class="tree-item-actions">
+                <button data-action="new-in-folder" title="Catatan baru di folder ini">+</button>
+              </div>
+            `;
+            header.addEventListener('click', (e) => {
+              if (e.target.closest('button')) {
+                e.stopPropagation();
+                createNote('Catatan Baru', sub.path);
+                return;
+              }
+              if (collapsedFolders.has(sub.path)) collapsedFolders.delete(sub.path);
+              else collapsedFolders.add(sub.path);
+              renderFileTree();
+            });
+            header.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              showFolderContextMenu(e.clientX, e.clientY, sub.path);
+            });
+
+            folderDiv.appendChild(header);
+
+            if (!isCollapsed) {
+              const children = document.createElement('div');
+              children.className = 'tree-children';
+              renderNode(sub, children);
+              folderDiv.appendChild(children);
+            }
+
+            container.appendChild(folderDiv);
+          });
+
+          node.notes
+            .sort((a, b) => a.title.localeCompare(b.title))
+            .forEach(n => container.appendChild(createNoteTreeItem(n)));
+        }
+
+        function countNotesInNode(node) {
+          let total = node.notes.length;
+          node.folders.forEach(sub => { total += countNotesInNode(sub); });
+          return total;
+        }
+
+        renderNode(rootNode, el.fileTree);
+
+        // Right-click on empty area of file tree
+        el.fileTree.oncontextmenu = (e) => {
+          if (e.target === el.fileTree) {
+            e.preventDefault();
+            showRootContextMenu(e.clientX, e.clientY);
+          }
+        };
+
+        if (filteredNotes.length === 0 && vault.folders.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'panel-empty';
+          empty.textContent = 'Tidak ada catatan yang cocok.';
+          el.fileTree.appendChild(empty);
+        }
+      }
+
+      function createNoteTreeItem(note) {
+        const div = document.createElement('div');
+        div.className = 'tree-item' + (note.id === activeNoteId && !graphOpen ? ' active' : '');
+        div.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:0.7;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span class="tree-item-title">${escapeHtml(note.title || 'Tanpa Judul')}</span>
+        `;
+        div.addEventListener('click', () => openNote(note.id));
+        div.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          showNoteContextMenu(e.clientX, e.clientY, note);
+        });
+        return div;
+      }
+
+      // Context Menu Helpers
+      function hideContextMenu() {
+        el.contextMenu.classList.remove('open');
+        el.contextMenu.innerHTML = '';
+      }
+      document.addEventListener('click', hideContextMenu);
+      document.addEventListener('scroll', hideContextMenu, true);
+
+      function openContextMenu(x, y, items) {
+        el.contextMenu.innerHTML = '';
+        items.forEach(item => {
+          if (item.sep) {
+            const sep = document.createElement('div');
+            sep.className = 'context-menu-sep';
+            el.contextMenu.appendChild(sep);
+            return;
+          }
+          const btn = document.createElement('div');
+          btn.className = 'context-menu-item' + (item.danger ? ' danger' : '');
+          btn.textContent = item.label;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            hideContextMenu();
+            item.action();
+          });
+          el.contextMenu.appendChild(btn);
+        });
+        el.contextMenu.classList.add('open');
+        const rect = el.contextMenu.getBoundingClientRect();
+        const posX = Math.min(x, window.innerWidth - rect.width - 8);
+        const posY = Math.min(y, window.innerHeight - rect.height - 8);
+        el.contextMenu.style.left = `${Math.max(8, posX)}px`;
+        el.contextMenu.style.top = `${Math.max(8, posY)}px`;
+      }
+
+      function showNoteContextMenu(x, y, note) {
+        openContextMenu(x, y, [
+          { label: 'Buka Catatan', action: () => openNote(note.id) },
+          {
+            label: 'Ganti Nama',
+            action: () => {
+              openDialog({
+                title: 'Ganti Nama Catatan',
+                message: 'Masukkan judul catatan baru:',
+                showInput: true,
+                defaultValue: note.title,
+                confirmText: 'Simpan',
+                onConfirm: async (val) => {
+                  if (!val || val === note.title) return;
+                  const oldTitle = note.title;
+                  const oldFileName = note.fileName || `${sanitizeFileName(oldTitle)}.md`;
+                  note.title = val;
+                  if (note.id === activeNoteId) el.noteTitleInput.value = val;
+                  if (vaultMode === 'fs') await renameNoteOnDisk(note, oldTitle, oldFileName);
+                  else saveVault();
+                  renderTabs();
+                  renderFileTree();
+                  renderRightSidebar();
+                  showToast(`Catatan diganti menjadi "${val}"`);
+                }
+              });
+            }
+          },
+          { sep: true },
+          {
+            label: 'Hapus Catatan',
+            danger: true,
+            action: () => {
+              openDialog({
+                title: 'Hapus Catatan',
+                message: `Yakin ingin menghapus catatan "${note.title}"?`,
+                confirmText: 'Hapus',
+                onConfirm: async () => {
+                  if (vaultMode === 'fs') await deleteNoteFromDisk(note);
+                  vault.notes = vault.notes.filter(n => n.id !== note.id);
+                  if (vaultMode !== 'fs') saveVault();
+                  closeTab(note.id);
+                  showToast('Catatan dihapus');
+                }
+              });
+            }
+          }
+        ]);
+      }
+
+      function showFolderContextMenu(x, y, folderPath) {
+        openContextMenu(x, y, [
+          { label: '+ Catatan Baru di Sini', action: () => createNote('Catatan Baru', folderPath) },
+          {
+            label: '+ Sub-folder Baru',
+            action: () => {
+              openDialog({
+                title: 'Sub-folder Baru',
+                message: `Masukkan nama sub-folder di dalam "${folderPath}":`,
+                showInput: true,
+                confirmText: 'Buat',
+                onConfirm: async (val) => {
+                  if (!val) return;
+                  const newPath = `${folderPath}/${val}`;
+                  if (!vault.folders.includes(newPath)) {
+                    vault.folders.push(newPath);
+                    if (vaultMode === 'fs') {
+                      try { await ensureDirHandle(newPath); } catch (err) { console.warn(err); }
+                    } else {
+                      saveVault();
+                    }
+                    collapsedFolders.delete(folderPath);
+                    renderFileTree();
+                    showToast(`Sub-folder "${val}" dibuat`);
+                  }
+                }
+              });
+            }
+          }
+        ]);
+      }
+
+      function showRootContextMenu(x, y) {
+        openContextMenu(x, y, [
+          { label: '+ Catatan Baru', action: () => createNote('Catatan Baru', '') },
+          {
+            label: '+ Folder Baru',
+            action: () => {
+              openDialog({
+                title: 'Folder Baru',
+                message: 'Masukkan nama folder baru:',
+                showInput: true,
+                confirmText: 'Buat',
+                onConfirm: async (val) => {
+                  if (val && !vault.folders.includes(val)) {
+                    vault.folders.push(val);
+                    if (vaultMode === 'fs') {
+                      try { await ensureDirHandle(val); } catch (err) { console.warn(err); }
+                    } else {
+                      saveVault();
+                    }
+                    renderFileTree();
+                    showToast(`Folder "${val}" dibuat`);
+                  }
+                }
+              });
+            }
+          }
+        ]);
+      }
+
+      // Render Tabs
+      function renderTabs() {
+        el.tabBar.innerHTML = '';
+        openTabs.forEach(id => {
+          const note = getNoteById(id);
+          if (!note) return;
+          const tab = document.createElement('div');
+          tab.className = 'tab' + (id === activeNoteId && !graphOpen ? ' active' : '');
+          tab.innerHTML = `
+            <span class="tab-title">${escapeHtml(note.title || 'Tanpa Judul')}</span>
+            <button class="tab-close" title="Tutup tab">✕</button>
+          `;
+          tab.addEventListener('click', (e) => {
+            if (e.target.closest('.tab-close')) {
+              e.stopPropagation();
+              closeTab(id);
+            } else {
+              openNote(id);
+            }
+          });
+          el.tabBar.appendChild(tab);
+        });
+      }
+
+      // Open / Create / Close Note
+      function openNote(id) {
+        const note = getNoteById(id);
+        if (!note) return;
+        activeNoteId = id;
+        if (!openTabs.includes(id)) openTabs.push(id);
+        setGraphOpen(false);
+        el.emptyState.style.display = 'none';
+        el.editorContainer.style.display = 'flex';
+        el.noteTitleInput.value = note.title;
+        el.editorTextarea.value = note.content;
+        el.activeFolderBadge.textContent = note.folder ? `Folder: ${note.folder}` : 'Root Vault';
+        updatePreviewAndStats();
+        renderRightSidebar();
+        renderTabs();
+        renderFileTree();
+      }
+
+      function createNote(title = 'Catatan Baru', folder = '', content = '') {
+        let finalTitle = title;
+        let counter = 1;
+        while (getNoteByTitle(finalTitle)) {
+          finalTitle = `${title} ${counter++}`;
+        }
+        const newNote = {
+          id: generateId(),
+          title: finalTitle,
+          folder,
+          fileName: `${sanitizeFileName(finalTitle)}.md`,
+          content: content || `# ${finalTitle}\n\n`,
+          updatedAt: Date.now()
+        };
+        vault.notes.push(newNote);
+        if (folder && !vault.folders.includes(folder)) vault.folders.push(folder);
+        if (vaultMode === 'fs') {
+          saveNoteToDisk(newNote);
+        } else {
+          saveVault();
+        }
+        openNote(newNote.id);
+        el.noteTitleInput.focus();
+        el.noteTitleInput.select();
+        showToast(`Catatan "${finalTitle}" dibuat`);
+      }
+
+      function closeTab(id) {
+        openTabs = openTabs.filter(t => t !== id);
+        if (activeNoteId === id) {
+          activeNoteId = openTabs[openTabs.length - 1] || null;
+        }
+        if (activeNoteId) {
+          openNote(activeNoteId);
+        } else {
+          el.editorContainer.style.display = 'none';
+          if (!graphOpen) el.emptyState.style.display = 'flex';
+          renderTabs();
+          renderFileTree();
+          renderRightSidebar();
+        }
+      }
+
+      function updatePreviewAndStats() {
+        const text = el.editorTextarea.value;
+        el.previewPane.innerHTML = renderMarkdown(text);
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        el.wordCount.textContent = `${words} kata`;
+        el.charCount.textContent = `${text.length} karakter`;
+      }
+
+      // Render Right Sidebar (Backlinks, Outgoing, Tags)
+      function renderRightSidebar() {
+        const note = getNoteById(activeNoteId);
+
+        // Backlinks
+        el.backlinksList.innerHTML = '';
+        if (note) {
+          const targetTitle = note.title.trim().toLowerCase();
+          const backlinks = vault.notes.filter(other => {
+            if (other.id === note.id) return false;
+            return extractWikiLinks(other.content).some(l => l.toLowerCase() === targetTitle);
+          });
+          el.backlinkCount.textContent = backlinks.length;
+          if (backlinks.length === 0) {
+            el.backlinksList.innerHTML = '<div class="panel-empty">Belum ada catatan yang menautkan ke sini.</div>';
+          } else {
+            backlinks.forEach(bl => {
+              const item = document.createElement('div');
+              item.className = 'panel-list-item';
+              item.textContent = bl.title;
+              item.addEventListener('click', () => openNote(bl.id));
+              el.backlinksList.appendChild(item);
+            });
+          }
+        } else {
+          el.backlinkCount.textContent = '0';
+          el.backlinksList.innerHTML = '<div class="panel-empty">Pilih catatan untuk melihat tautan balik.</div>';
+        }
+
+        // Outgoing Links
+        el.outgoingList.innerHTML = '';
+        if (note) {
+          const links = extractWikiLinks(note.content);
+          el.outgoingCount.textContent = links.length;
+          if (links.length === 0) {
+            el.outgoingList.innerHTML = '<div class="panel-empty">Tidak ada tautan keluar.</div>';
+          } else {
+            links.forEach(linkTitle => {
+              const target = getNoteByTitle(linkTitle);
+              const item = document.createElement('div');
+              item.className = 'panel-list-item';
+              item.innerHTML = `<span>${escapeHtml(linkTitle)}</span><span style="font-size:10px;color:${target ? 'var(--accent-text)' : '#f472b6'};">${target ? '→' : '+ buat'}</span>`;
+              item.addEventListener('click', () => {
+                if (target) openNote(target.id);
+                else createNote(linkTitle);
+              });
+              el.outgoingList.appendChild(item);
+            });
+          }
+        } else {
+          el.outgoingCount.textContent = '0';
+        }
+
+        // All Tags
+        const tagMap = new Map();
+        vault.notes.forEach(n => {
+          extractTags(n.content).forEach(t => {
+            tagMap.set(t, (tagMap.get(t) || 0) + 1);
+          });
+        });
+        el.tagsList.innerHTML = '';
+        if (tagMap.size === 0) {
+          el.tagsList.innerHTML = '<div class="panel-empty">Belum ada #tag.</div>';
+        } else {
+          [...tagMap.entries()].sort((a, b) => b[1] - a[1]).forEach(([tag, count]) => {
+            const pill = document.createElement('span');
+            pill.className = 'tag-pill';
+            pill.textContent = `${tag} (${count})`;
+            pill.addEventListener('click', () => {
+              el.sidebarSearchInput.value = tag;
+              el.sidebarLeft.classList.remove('collapsed');
+              renderFileTree();
+            });
+            el.tagsList.appendChild(pill);
+          });
+        }
+      }
+
+      // View Modes
+      function setViewMode(mode) {
+        viewMode = mode;
+        el.editorArea.className = 'editor-area mode-' + mode;
+        document.getElementById('btnModeEdit').classList.toggle('active', mode === 'edit');
+        document.getElementById('btnModeSplit').classList.toggle('active', mode === 'split');
+        document.getElementById('btnModePreview').classList.toggle('active', mode === 'preview');
+        el.editorPane.style.display = mode === 'preview' ? 'none' : 'flex';
+        el.previewPane.style.display = mode === 'edit' ? 'none' : 'block';
+        el.formatToolbar.style.display = mode === 'preview' ? 'none' : 'flex';
+      }
+
+      // Formatting Toolbar
+      function insertFormat(type) {
+        const ta = el.editorTextarea;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const selected = ta.value.slice(start, end);
+        let replacement = '';
+        let cursorOffset = 0;
+
+        if (type === 'indent' || type === 'outdent') {
+          adjustIndent(type === 'indent' ? 1 : -1);
+          return;
+        }
+
+        switch (type) {
+          case 'bold': replacement = `**${selected || 'teks tebal'}**`; cursorOffset = 2; break;
+          case 'italic': replacement = `*${selected || 'teks miring'}*`; cursorOffset = 1; break;
+          case 'h2': replacement = `\n## ${selected || 'Subjudul'}\n`; break;
+          case 'h3': replacement = `\n### ${selected || 'Subjudul Kecil'}\n`; break;
+          case 'wikilink': replacement = `[[${selected || 'Nama Catatan'}]]`; cursorOffset = 2; break;
+          case 'link': replacement = `[${selected || 'teks tautan'}](https://)`; cursorOffset = 1; break;
+          case 'tag': replacement = `#${selected || 'tag'}`; break;
+          case 'code': replacement = `\n\`\`\`\n${selected || 'kode di sini'}\n\`\`\`\n`; break;
+          case 'quote': replacement = `\n> ${selected || 'Kutipan'}\n`; break;
+          case 'checklist': replacement = `\n- [ ] ${selected || 'Tugas baru'}`; break;
+          case 'hr': replacement = `\n---\n`; break;
+          case 'table': replacement = `\n| Kolom 1 | Kolom 2 |\n| :--- | :--- |\n| Data 1 | Data 2 |\n`; break;
+        }
+
+        ta.value = ta.value.slice(0, start) + replacement + ta.value.slice(end);
+        ta.focus();
+        ta.setSelectionRange(start + replacement.length - cursorOffset, start + replacement.length - cursorOffset);
+        handleEditorInput();
+      }
+
+      function handleEditorInput() {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        note.content = el.editorTextarea.value;
+        note.updatedAt = Date.now();
+        updatePreviewAndStats();
+        updateWikilinkSuggest();
+        el.saveStatus.textContent = 'Menyimpan...';
+        el.statusDot.style.background = '#f59e0b';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          if (vaultMode === 'fs') {
+            saveNoteToDisk(note);
+          } else {
+            saveVault();
+          }
+          renderRightSidebar();
+        }, 180);
+      }
+
+      // Indent / Outdent (Tab / Shift+Tab / Toolbar Buttons)
+      function adjustIndent(direction = 1) {
+        const ta = el.editorTextarea;
+        const val = ta.value;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        let lineEnd = val.indexOf('\n', end);
+        if (lineEnd === -1) lineEnd = val.length;
+
+        const block = val.slice(lineStart, lineEnd);
+        const lines = block.split('\n');
+        let deltaStart = 0;
+        let deltaEnd = 0;
+
+        const newLines = lines.map((line, i) => {
+          if (direction > 0) {
+            if (i === 0) deltaStart = 2;
+            deltaEnd += 2;
+            return '  ' + line;
+          } else {
+            if (line.startsWith('  ')) {
+              if (i === 0) deltaStart = -2;
+              deltaEnd -= 2;
+              return line.slice(2);
+            } else if (line.startsWith('\t') || line.startsWith(' ')) {
+              if (i === 0) deltaStart = -1;
+              deltaEnd -= 1;
+              return line.slice(1);
+            }
+            return line;
+          }
+        });
+
+        ta.value = val.slice(0, lineStart) + newLines.join('\n') + val.slice(lineEnd);
+        ta.focus();
+        ta.setSelectionRange(Math.max(lineStart, start + deltaStart), Math.max(lineStart, end + deltaEnd));
+        handleEditorInput();
+      }
+
+      // WikiLink Autocomplete State & Helpers
+      let wlSuggestMatches = [];
+      let wlSuggestIndex = 0;
+      let wlSuggestStart = 0;
+
+      function hideWikilinkSuggest() {
+        el.wikilinkSuggest.classList.remove('open');
+        el.wikilinkSuggest.innerHTML = '';
+        wlSuggestMatches = [];
+        wlSuggestIndex = 0;
+      }
+
+      function applyWikilinkSuggestion(title) {
+        const ta = el.editorTextarea;
+        const pos = ta.selectionStart;
+        const before = ta.value.slice(0, wlSuggestStart);
+        const after = ta.value.slice(pos);
+        const closing = after.startsWith(']]') ? '' : ']]';
+        const insert = `${title}${closing}`;
+        ta.value = before + insert + after;
+        const newPos = before.length + insert.length + (closing ? 0 : 2);
+        ta.focus();
+        ta.setSelectionRange(newPos, newPos);
+        hideWikilinkSuggest();
+        handleEditorInput();
+      }
+
+      function renderWikilinkSuggest() {
+        el.wikilinkSuggest.innerHTML = '';
+        wlSuggestMatches.forEach((n, idx) => {
+          const item = document.createElement('div');
+          item.className = 'wikilink-suggest-item' + (idx === wlSuggestIndex ? ' selected' : '');
+          item.innerHTML = `<span>${escapeHtml(n.title)}</span><span style="font-size:10.5px;color:var(--text-faint);">${escapeHtml(n.folder || 'Root')}</span>`;
+          item.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            applyWikilinkSuggestion(n.title);
+          });
+          el.wikilinkSuggest.appendChild(item);
+        });
+      }
+
+      function updateWikilinkSuggest() {
+        const ta = el.editorTextarea;
+        const pos = ta.selectionStart;
+        const textBefore = ta.value.slice(0, pos);
+        const match = textBefore.match(/\[\[([^\[\]\n]*)$/);
+        if (!match) {
+          hideWikilinkSuggest();
+          return;
+        }
+        const query = match[1].trim().toLowerCase();
+        wlSuggestStart = pos - match[1].length;
+        wlSuggestMatches = vault.notes
+          .filter(n => !query || n.title.toLowerCase().includes(query))
+          .sort((a, b) => a.title.localeCompare(b.title))
+          .slice(0, 12);
+
+        if (wlSuggestMatches.length === 0) {
+          hideWikilinkSuggest();
+          return;
+        }
+        wlSuggestIndex = 0;
+        renderWikilinkSuggest();
+        el.wikilinkSuggest.classList.add('open');
+      }
+
+      // Click handlers in Preview Pane (WikiLinks, Tags, Checklists)
+      el.previewPane.addEventListener('click', (e) => {
+        const wl = e.target.closest('.wikilink');
+        if (wl) {
+          const targetTitle = wl.getAttribute('data-wikilink');
+          const target = getNoteByTitle(targetTitle);
+          if (target) openNote(target.id);
+          else createNote(targetTitle);
+          return;
+        }
+        const tag = e.target.closest('.md-tag');
+        if (tag) {
+          el.sidebarSearchInput.value = tag.getAttribute('data-tag');
+          el.sidebarLeft.classList.remove('collapsed');
+          renderFileTree();
+          return;
+        }
+        if (e.target.matches('input[type="checkbox"][data-line-text]')) {
+          const note = getNoteById(activeNoteId);
+          if (!note) return;
+          const text = e.target.getAttribute('data-line-text');
+          const checked = e.target.checked;
+          const from = checked ? `- [ ] ${text}` : `- [x] ${text}`;
+          const to = checked ? `- [x] ${text}` : `- [ ] ${text}`;
+          note.content = note.content.replace(from, to);
+          el.editorTextarea.value = note.content;
+          saveVault();
+          updatePreviewAndStats();
+        }
+      });
+
+      // Custom Dialog Modal
+      let dialogCallback = null;
+      function openDialog({ title, message, showInput = false, defaultValue = '', confirmText = 'OK', onConfirm }) {
+        el.dialogTitle.textContent = title;
+        el.dialogMessage.textContent = message;
+        el.dialogInput.style.display = showInput ? 'block' : 'none';
+        el.dialogInput.value = defaultValue;
+        el.btnDialogConfirm.textContent = confirmText;
+        dialogCallback = onConfirm;
+        el.dialogModal.classList.add('open');
+        if (showInput) setTimeout(() => el.dialogInput.focus(), 50);
+      }
+      function closeDialog() {
+        el.dialogModal.classList.remove('open');
+        dialogCallback = null;
+      }
+      el.btnDialogCancel.addEventListener('click', closeDialog);
+      document.getElementById('btnCloseDialog').addEventListener('click', closeDialog);
+      el.btnDialogConfirm.addEventListener('click', () => {
+        if (dialogCallback) dialogCallback(el.dialogInput.value.trim());
+        closeDialog();
+      });
+
+      // Quick Switcher Modal (Ctrl+P)
+      function openSwitcher() {
+        el.switcherModal.classList.add('open');
+        el.switcherInput.value = '';
+        renderSwitcherResults();
+        setTimeout(() => el.switcherInput.focus(), 50);
+      }
+      function closeSwitcher() {
+        el.switcherModal.classList.remove('open');
+      }
+      function insertTextAtCursor(text) {
+        const note = getNoteById(activeNoteId);
+        if (!note) {
+          showToast('Buka catatan terlebih dahulu untuk menyisipkan teks.');
+          return;
+        }
+        const ta = el.editorTextarea;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+        ta.focus();
+        ta.setSelectionRange(start + text.length, start + text.length);
+        handleEditorInput();
+        showToast(`Disisipkan: ${text}`);
+      }
+      function renderSwitcherResults() {
+        const q = el.switcherInput.value.trim().toLowerCase();
+        el.switcherResults.innerHTML = '';
+
+        // Quick Commands: Sisipkan Tanggal & Waktu Sekarang
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('id-ID', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+        const timeStr = now.toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        const quickCommands = [
+          {
+            label: 'Sisipkan Tanggal Sekarang',
+            meta: dateStr,
+            keywords: 'tanggal date hari ini sekarang insert sisipkan',
+            action: () => insertTextAtCursor(dateStr)
+          },
+          {
+            label: 'Sisipkan Waktu Sekarang',
+            meta: timeStr,
+            keywords: 'waktu jam time sekarang insert sisipkan',
+            action: () => insertTextAtCursor(timeStr)
+          },
+          {
+            label: 'Sisipkan Tabel',
+            meta: 'Markdown',
+            keywords: 'tabel table kolom baris grid insert sisipkan',
+            action: () => insertTextAtCursor(`\n| Kolom 1 | Kolom 2 |\n| :--- | :--- |\n| Data 1 | Data 2 |\n`)
+          }
+        ];
+
+        quickCommands
+          .filter(cmd => !q || cmd.label.toLowerCase().includes(q) || cmd.keywords.includes(q))
+          .forEach(cmd => {
+            const item = document.createElement('div');
+            item.className = 'switcher-item';
+            item.innerHTML = `<span>${escapeHtml(cmd.label)}</span><span style="font-size:11px;color:var(--accent-text);">${escapeHtml(cmd.meta)}</span>`;
+            item.addEventListener('click', () => {
+              closeSwitcher();
+              cmd.action();
+            });
+            el.switcherResults.appendChild(item);
+          });
+
+        const matches = vault.notes.filter(n => n.title.toLowerCase().includes(q));
+        matches.forEach(n => {
+          const item = document.createElement('div');
+          item.className = 'switcher-item';
+          item.innerHTML = `<span>${escapeHtml(n.title)}</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(n.folder || 'Root')}</span>`;
+          item.addEventListener('click', () => { openNote(n.id); closeSwitcher(); });
+          el.switcherResults.appendChild(item);
+        });
+        if (q && !getNoteByTitle(q)) {
+          const createItem = document.createElement('div');
+          createItem.className = 'switcher-item';
+          createItem.innerHTML = `<span>+ Buat catatan baru: <strong>${escapeHtml(el.switcherInput.value.trim())}</strong></span>`;
+          createItem.addEventListener('click', () => { createNote(el.switcherInput.value.trim()); closeSwitcher(); });
+          el.switcherResults.appendChild(createItem);
+        }
+      }
+      el.switcherInput.addEventListener('input', renderSwitcherResults);
+      document.getElementById('btnCloseSwitcher').addEventListener('click', closeSwitcher);
+      el.switcherModal.addEventListener('click', (e) => { if (e.target === el.switcherModal) closeSwitcher(); });
+
+      // Import / Export
+      function downloadFile(filename, content, mime = 'text/plain') {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('btnDownloadMd').addEventListener('click', () => {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        downloadFile(`${note.title.replace(/[\\/:*?"<>|]/g, '_')}.md`, note.content, 'text/markdown');
+        showToast('Catatan diunduh sebagai .md');
+      });
+
+      document.getElementById('btnExportVault').addEventListener('click', () => {
+        downloadFile(`chadian-vault-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(vault, null, 2), 'application/json');
+        showToast('Vault berhasil diekspor ke JSON');
+      });
+
+      // --- Pure JS Offline ZIP (STORE) Helper ---
+      const crcTable = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function createZipBlob(entries) {
+        // entries: [{ path: 'folder/' | 'folder/file.md', data: Uint8Array }]
+        const enc = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const entry of entries) {
+          const nameBytes = enc.encode(entry.path);
+          const dataBytes = entry.data || new Uint8Array(0);
+          const crc = crc32(dataBytes);
+
+          // Local File Header (30 bytes + name)
+          const lfh = new ArrayBuffer(30);
+          const lv = new DataView(lfh);
+          lv.setUint32(0, 0x04034b50, true); // signature
+          lv.setUint16(4, 20, true);         // version needed
+          lv.setUint16(6, 0x0800, true);     // UTF-8 flag
+          lv.setUint16(8, 0, true);          // method 0 = STORE
+          lv.setUint16(10, 0, true);         // mod time
+          lv.setUint16(12, 0, true);         // mod date
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, dataBytes.length, true);
+          lv.setUint32(22, dataBytes.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+
+          localParts.push(new Uint8Array(lfh), nameBytes, dataBytes);
+
+          // Central Directory Header (46 bytes + name)
+          const cdh = new ArrayBuffer(46);
+          const cv = new DataView(cdh);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+          cv.setUint16(10, 0, true);         // STORE
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, dataBytes.length, true);
+          cv.setUint32(24, dataBytes.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, entry.path.endsWith('/') ? 0x10 : 0, true);
+          cv.setUint32(42, offset, true);
+
+          centralParts.push(new Uint8Array(cdh), nameBytes);
+          offset += 30 + nameBytes.length + dataBytes.length;
+        }
+
+        const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+      }
+
+      async function parseZipBuffer(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const view = new DataView(buffer);
+        const dec = new TextDecoder();
+
+        // Find End of Central Directory (EOCD)
+        let eocdOffset = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset === -1) throw new Error('File ZIP tidak valid.');
+
+        const totalEntries = view.getUint16(eocdOffset + 10, true);
+        let cdOffset = view.getUint32(eocdOffset + 16, true);
+        const results = [];
+
+        for (let i = 0; i < totalEntries; i++) {
+          if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+          const method = view.getUint16(cdOffset + 10, true);
+          const compSize = view.getUint32(cdOffset + 20, true);
+          const nameLen = view.getUint16(cdOffset + 28, true);
+          const extraLen = view.getUint16(cdOffset + 30, true);
+          const commentLen = view.getUint16(cdOffset + 32, true);
+          const localOffset = view.getUint32(cdOffset + 42, true);
+
+          const path = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+          cdOffset += 46 + nameLen + extraLen + commentLen;
+
+          if (path.endsWith('/')) {
+            results.push({ path, isDir: true, text: '' });
+            continue;
+          }
+
+          const lNameLen = view.getUint16(localOffset + 26, true);
+          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+          const rawData = bytes.subarray(dataStart, dataStart + compSize);
+
+          let text = '';
+          if (method === 0) {
+            text = dec.decode(rawData);
+          } else if (method === 8 && 'DecompressionStream' in window) {
+            const ds = new DecompressionStream('deflate-raw');
+            const stream = new Blob([rawData]).stream().pipeThrough(ds);
+            text = await new Response(stream).text();
+          } else {
+            throw new Error(`Metode kompresi ZIP tidak didukung untuk: ${path}`);
+          }
+          results.push({ path, isDir: false, text });
+        }
+        return results;
+      }
+
+      document.getElementById('btnExportZip').addEventListener('click', () => {
+        const enc = new TextEncoder();
+        const entries = [];
+        const folderSet = new Set();
+
+        vault.folders.forEach(f => {
+          const clean = f.replace(/^\/+|\/+$/g, '');
+          if (clean) folderSet.add(clean);
+        });
+        vault.notes.forEach(n => {
+          if (n.folder) folderSet.add(n.folder.replace(/^\/+|\/+$/g, ''));
+        });
+
+        [...folderSet].sort().forEach(folder => {
+          entries.push({ path: `${folder}/`, data: new Uint8Array(0) });
+        });
+
+        vault.notes.forEach(n => {
+          const fileName = n.fileName || `${sanitizeFileName(n.title)}.md`;
+          const fullPath = n.folder ? `${n.folder.replace(/^\/+|\/+$/g, '')}/${fileName}` : fileName;
+          entries.push({ path: fullPath, data: enc.encode(n.content || '') });
+        });
+
+        const blob = createZipBlob(entries);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `chadian-vault-${new Date().toISOString().slice(0, 10)}.zip`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Vault diekspor ke ZIP (${vault.notes.length} catatan, ${folderSet.size} folder)`);
+      });
+
+      document.getElementById('btnImportZip').addEventListener('click', () => el.fileInputZip.click());
+      el.fileInputZip.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const buffer = await file.arrayBuffer();
+          const entries = await parseZipBuffer(buffer);
+          const loadedFolders = new Set();
+          const loadedNotes = [];
+
+          for (const entry of entries) {
+            const cleanPath = entry.path.replace(/\\/g, '/').replace(/^\/+/, '');
+            if (!cleanPath || cleanPath.startsWith('__MACOSX/')) continue;
+
+            if (entry.isDir) {
+              const dirPath = cleanPath.replace(/\/+$/, '');
+              if (dirPath && !dirPath.split('/').some(p => p.startsWith('.'))) {
+                loadedFolders.add(dirPath);
+              }
+            } else if (/\.(md|txt|markdown)$/i.test(cleanPath)) {
+              const parts = cleanPath.split('/');
+              const fileName = parts.pop();
+              const folder = parts.filter(p => !p.startsWith('.')).join('/');
+              if (folder) loadedFolders.add(folder);
+              loadedNotes.push({
+                id: generateId(),
+                title: fileName.replace(/\.(md|txt|markdown)$/i, ''),
+                folder,
+                fileName,
+                content: entry.text,
+                updatedAt: Date.now()
+              });
+            }
+          }
+
+          vaultMode = 'localStorage';
+          activeVaultName = file.name.replace(/\.zip$/i, '');
+          rootDirHandle = null;
+          fileHandleMap.clear();
+          dirHandleMap.clear();
+          vault = { folders: [...loadedFolders], notes: loadedNotes };
+          collapsedFolders = new Set(vault.folders);
+          openTabs = [];
+          activeNoteId = null;
+          saveVault();
+          updateVaultUI();
+          renderFileTree();
+          renderRightSidebar();
+          if (vault.notes.length > 0) openNote(vault.notes[0].id);
+          else {
+            el.editorContainer.style.display = 'none';
+            el.emptyState.style.display = 'flex';
+          }
+          showToast(`ZIP diimpor (${loadedNotes.length} catatan, ${loadedFolders.size} folder termasuk folder kosong)`);
+        } catch (err) {
+          console.warn('Gagal impor ZIP:', err);
+          showToast(err.message || 'Gagal membaca file ZIP.');
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('btnImportMd').addEventListener('click', () => el.fileInputMd.click());
+      el.fileInputMd.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const title = file.name.replace(/\.(md|txt|markdown)$/i, '');
+          createNote(title, '', reader.result);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // --- Google Drive Backup & Restore (OAuth 2.0 + Drive API v3) ---
+      const GDRIVE_CLIENT_ID_KEY = 'obsidian_lokal_gdrive_client_id';
+      const GDRIVE_BACKUP_NAME = 'chadian-backup.zip';
+      let gdriveAccessToken = null;
+      let gdriveTokenClient = null;
+
+      function setGDriveStatus(msg, isError = false) {
+        el.gdriveStatus.textContent = `Status: ${msg}`;
+        el.gdriveStatus.style.color = isError ? 'var(--danger)' : (gdriveAccessToken ? 'var(--success)' : 'var(--text-muted)');
+      }
+
+      function loadGisScript() {
+        return new Promise((resolve, reject) => {
+          if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+            resolve();
+            return;
+          }
+          const s = document.createElement('script');
+          s.src = 'https://accounts.google.com/gsi/client';
+          s.async = true;
+          s.defer = true;
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('Gagal memuat Google Identity Services (pastikan terhubung ke internet).'));
+          document.head.appendChild(s);
+        });
+      }
+
+      function buildVaultZipBlob() {
+        const enc = new TextEncoder();
+        const entries = [];
+        const folderSet = new Set();
+
+        vault.folders.forEach(f => {
+          const clean = f.replace(/^\/+|\/+$/g, '');
+          if (clean) folderSet.add(clean);
+        });
+        vault.notes.forEach(n => {
+          if (n.folder) folderSet.add(n.folder.replace(/^\/+|\/+$/g, ''));
+        });
+
+        [...folderSet].sort().forEach(folder => {
+          entries.push({ path: `${folder}/`, data: new Uint8Array(0) });
+        });
+
+        vault.notes.forEach(n => {
+          const fileName = n.fileName || `${sanitizeFileName(n.title)}.md`;
+          const fullPath = n.folder ? `${n.folder.replace(/^\/+|\/+$/g, '')}/${fileName}` : fileName;
+          entries.push({ path: fullPath, data: enc.encode(n.content || '') });
+        });
+
+        return { blob: createZipBlob(entries), folderCount: folderSet.size, noteCount: vault.notes.length };
+      }
+
+      async function applyZipBufferToVault(buffer, vaultNameLabel) {
+        const entries = await parseZipBuffer(buffer);
+        const loadedFolders = new Set();
+        const loadedNotes = [];
+
+        for (const entry of entries) {
+          const cleanPath = entry.path.replace(/\\/g, '/').replace(/^\/+/, '');
+          if (!cleanPath || cleanPath.startsWith('__MACOSX/')) continue;
+
+          if (entry.isDir) {
+            const dirPath = cleanPath.replace(/\/+$/, '');
+            if (dirPath && !dirPath.split('/').some(p => p.startsWith('.'))) {
+              loadedFolders.add(dirPath);
+            }
+          } else if (/\.(md|txt|markdown)$/i.test(cleanPath)) {
+            const parts = cleanPath.split('/');
+            const fileName = parts.pop();
+            const folder = parts.filter(p => !p.startsWith('.')).join('/');
+            if (folder) loadedFolders.add(folder);
+            loadedNotes.push({
+              id: generateId(),
+              title: fileName.replace(/\.(md|txt|markdown)$/i, ''),
+              folder,
+              fileName,
+              content: entry.text,
+              updatedAt: Date.now()
+            });
+          }
+        }
+
+        vaultMode = 'localStorage';
+        activeVaultName = vaultNameLabel || 'Google Drive Backup';
+        rootDirHandle = null;
+        fileHandleMap.clear();
+        dirHandleMap.clear();
+        vault = { folders: [...loadedFolders], notes: loadedNotes };
+        collapsedFolders = new Set(vault.folders);
+        openTabs = [];
+        activeNoteId = null;
+        saveVault();
+        updateVaultUI();
+        renderFileTree();
+        renderRightSidebar();
+        if (vault.notes.length > 0) openNote(vault.notes[0].id);
+        else {
+          el.editorContainer.style.display = 'none';
+          el.emptyState.style.display = 'flex';
+        }
+        return { noteCount: loadedNotes.length, folderCount: loadedFolders.size };
+      }
+
+      async function findGDriveBackupFile() {
+        const q = encodeURIComponent(`name='${GDRIVE_BACKUP_NAME}' and trashed=false`);
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!res.ok) throw new Error('Gagal mencari file cadangan di Google Drive.');
+        const data = await res.json();
+        return (data.files && data.files[0]) || null;
+      }
+
+      function openGDriveModal() {
+        el.gdriveClientIdInput.value = localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || '';
+        setGDriveStatus(gdriveAccessToken ? 'Terhubung ke Google Drive' : 'Belum terhubung');
+        el.gdriveModal.classList.add('open');
+      }
+      function closeGDriveModal() {
+        el.gdriveModal.classList.remove('open');
+      }
+
+      document.getElementById('btnGDriveModal').addEventListener('click', openGDriveModal);
+      document.getElementById('btnCloseGDrive').addEventListener('click', closeGDriveModal);
+      document.getElementById('btnGDriveCloseFooter').addEventListener('click', closeGDriveModal);
+      el.gdriveModal.addEventListener('click', (e) => { if (e.target === el.gdriveModal) closeGDriveModal(); });
+
+      document.getElementById('btnGDriveConnect').addEventListener('click', async () => {
+        const clientId = el.gdriveClientIdInput.value.trim();
+        if (!clientId) {
+          setGDriveStatus('Masukkan Google Client ID terlebih dahulu.', true);
+          return;
+        }
+        localStorage.setItem(GDRIVE_CLIENT_ID_KEY, clientId);
+        try {
+          setGDriveStatus('Memuat layanan Google...');
+          await loadGisScript();
+          gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: 'https://www.googleapis.com/auth/drive.file',
+            callback: (resp) => {
+              if (resp.error) {
+                setGDriveStatus(`Gagal otorisasi: ${resp.error}`, true);
+                return;
+              }
+              gdriveAccessToken = resp.access_token;
+              setGDriveStatus('Terhubung ke Google Drive');
+              showToast('Berhasil terhubung ke Google Drive!');
+            }
+          });
+          gdriveTokenClient.requestAccessToken({ prompt: 'consent' });
+        } catch (err) {
+          setGDriveStatus(err.message || 'Gagal menghubungkan ke Google Drive.', true);
+        }
+      });
+
+      document.getElementById('btnGDriveBackup').addEventListener('click', async () => {
+        if (!gdriveAccessToken) {
+          setGDriveStatus('Silakan klik "Hubungkan Akun Google" terlebih dahulu.', true);
+          return;
+        }
+        try {
+          setGDriveStatus('Mengemas Vault & mengunggah ke Drive...');
+          const { blob, folderCount, noteCount } = buildVaultZipBlob();
+          const existing = await findGDriveBackupFile();
+          const metadata = { name: GDRIVE_BACKUP_NAME, mimeType: 'application/zip' };
+          const form = new FormData();
+          form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+          form.append('file', blob);
+
+          const url = existing
+            ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+          const method = existing ? 'PATCH' : 'POST';
+
+          const res = await fetch(url, {
+            method,
+            headers: { Authorization: `Bearer ${gdriveAccessToken}` },
+            body: form
+          });
+          if (!res.ok) throw new Error('Gagal mengunggah cadangan ke Google Drive.');
+          const msg = `Cadangan tersimpan (${noteCount} catatan, ${folderCount} folder)`;
+          setGDriveStatus(msg);
+          showToast(`Berhasil mencadangkan ke Google Drive!`);
+        } catch (err) {
+          setGDriveStatus(err.message || 'Gagal mencadangkan.', true);
+        }
+      });
+
+      document.getElementById('btnGDriveRestore').addEventListener('click', async () => {
+        if (!gdriveAccessToken) {
+          setGDriveStatus('Silakan klik "Hubungkan Akun Google" terlebih dahulu.', true);
+          return;
+        }
+        try {
+          setGDriveStatus('Mencari file cadangan di Drive...');
+          const existing = await findGDriveBackupFile();
+          if (!existing) {
+            setGDriveStatus('Tidak ditemukan file cadangan di Google Drive.', true);
+            return;
+          }
+          setGDriveStatus('Mengunduh & memulihkan Vault...');
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`, {
+            headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+          });
+          if (!res.ok) throw new Error('Gagal mengunduh file cadangan.');
+          const buffer = await res.arrayBuffer();
+          const { noteCount, folderCount } = await applyZipBufferToVault(buffer, 'Google Drive');
+          setGDriveStatus(`Restore berhasil (${noteCount} catatan, ${folderCount} folder)`);
+          showToast('Vault berhasil di-restore dari Google Drive!');
+        } catch (err) {
+          setGDriveStatus(err.message || 'Gagal melakukan restore.', true);
+        }
+      });
+
+      // Fallback Directory Input (webkitdirectory)
+      el.fileInputDirectory.addEventListener('change', async (e) => {
+        const files = [...(e.target.files || [])].filter(f => /\.(md|txt|markdown)$/i.test(f.name));
+        if (files.length === 0) {
+          showToast('Tidak ditemukan file .md/.txt. (Browser tidak mengirim folder kosong pada mode fallback)');
+          return;
+        }
+        const firstPath = files[0].webkitRelativePath || '';
+        const rootName = firstPath.split('/')[0] || 'Folder Lokal';
+        const loadedNotes = [];
+        const loadedFolders = new Set();
+
+        for (const f of files) {
+          const text = await f.text();
+          const relParts = (f.webkitRelativePath || f.name).split('/');
+          // Remove root folder name & filename
+          const folderParts = relParts.slice(1, -1).filter(p => !p.startsWith('.'));
+          const folder = folderParts.join('/');
+          if (folder) loadedFolders.add(folder);
+          loadedNotes.push({
+            id: generateId(),
+            title: f.name.replace(/\.(md|txt|markdown)$/i, ''),
+            folder,
+            fileName: f.name,
+            content: text,
+            updatedAt: f.lastModified || Date.now()
+          });
+        }
+
+        vaultMode = 'readonly_dir';
+        activeVaultName = rootName;
+        rootDirHandle = null;
+        fileHandleMap.clear();
+        dirHandleMap.clear();
+        vault = { folders: [...loadedFolders], notes: loadedNotes };
+        collapsedFolders = new Set(vault.folders);
+        openTabs = [];
+        activeNoteId = null;
+        saveVault(true);
+        updateVaultUI();
+        renderFileTree();
+        renderRightSidebar();
+        if (vault.notes.length > 0) openNote(vault.notes[0].id);
+        showToast(`Folder "${rootName}" dimuat (${loadedNotes.length} catatan). Gunakan "Unduh .md" untuk menyimpan ke disk.`);
+        e.target.value = '';
+      });
+
+      // --- INTERACTIVE GRAPH VIEW (Pure HTML5 Canvas) ---
+      let graphNodes = [];
+      let graphEdges = [];
+      let graphAnimId = null;
+      let gCam = { x: 0, y: 0, zoom: 1 };
+      let gDragNode = null;
+      let gPanning = false;
+      let gLastMouse = { x: 0, y: 0 };
+      let gHoveredNode = null;
+      let gDidMove = false;
+
+      function setGraphOpen(open) {
+        graphOpen = open;
+        document.getElementById('btnToggleGraph').classList.toggle('active', open);
+        el.graphContainer.classList.toggle('active', open);
+        if (open) {
+          el.editorContainer.style.display = 'none';
+          el.emptyState.style.display = 'none';
+          initGraph();
+        } else {
+          cancelAnimationFrame(graphAnimId);
+          if (activeNoteId && getNoteById(activeNoteId)) {
+            el.editorContainer.style.display = 'flex';
+          } else {
+            el.emptyState.style.display = 'flex';
+          }
+        }
+        renderTabs();
+        renderFileTree();
+      }
+
+      function initGraph() {
+        const canvas = el.graphCanvas;
+        canvas.width = el.graphContainer.clientWidth || 800;
+        canvas.height = el.graphContainer.clientHeight || 600;
+        gCam = { x: canvas.width / 2, y: canvas.height / 2, zoom: 1 };
+
+        const filter = el.graphFilterInput.value.trim().toLowerCase();
+        const filteredNotes = vault.notes.filter(n => !filter || n.title.toLowerCase().includes(filter) || n.content.toLowerCase().includes(filter));
+
+        graphNodes = filteredNotes.map((n, i) => {
+          const angle = (i / Math.max(1, filteredNotes.length)) * Math.PI * 2;
+          const r = 120;
+          return {
+            id: n.id,
+            title: n.title,
+            x: Math.cos(angle) * r,
+            y: Math.sin(angle) * r,
+            vx: 0,
+            vy: 0,
+            degree: 0
+          };
+        });
+
+        const nodeByTitle = new Map();
+        graphNodes.forEach(n => nodeByTitle.set(n.title.trim().toLowerCase(), n));
+
+        graphEdges = [];
+        const edgeKeys = new Set();
+        filteredNotes.forEach(n => {
+          const src = nodeByTitle.get(n.title.trim().toLowerCase());
+          if (!src) return;
+          extractWikiLinks(n.content).forEach(link => {
+            const dst = nodeByTitle.get(link.toLowerCase());
+            if (dst && src.id !== dst.id) {
+              const key = [src.id, dst.id].sort().join('|');
+              if (!edgeKeys.has(key)) {
+                edgeKeys.add(key);
+                graphEdges.push({ source: src, target: dst });
+                src.degree++;
+                dst.degree++;
+              }
+            }
+          });
+        });
+
+        cancelAnimationFrame(graphAnimId);
+        stepGraph();
+      }
+
+      function stepGraph() {
+        if (!graphOpen) return;
+        const canvas = el.graphCanvas;
+        const ctx = canvas.getContext('2d');
+
+        // Physics Simulation
+        const repulsion = 2600;
+        const springLen = 110;
+        const springK = 0.04;
+        const damping = 0.85;
+        const centerPull = 0.008;
+
+        for (let i = 0; i < graphNodes.length; i++) {
+          const a = graphNodes[i];
+          a.vx -= a.x * centerPull;
+          a.vy -= a.y * centerPull;
+          for (let j = i + 1; j < graphNodes.length; j++) {
+            const b = graphNodes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const distSq = dx * dx + dy * dy + 1;
+            const dist = Math.sqrt(distSq);
+            const force = repulsion / distSq;
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+            a.vx -= fx; a.vy -= fy;
+            b.vx += fx; b.vy += fy;
+          }
+        }
+
+        graphEdges.forEach(e => {
+          const dx = e.target.x - e.source.x;
+          const dy = e.target.y - e.source.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          const force = (dist - springLen) * springK;
+          const fx = (dx / dist) * force;
+          const fy = (dy / dist) * force;
+          e.source.vx += fx; e.source.vy += fy;
+          e.target.vx -= fx; e.target.vy -= fy;
+        });
+
+        graphNodes.forEach(n => {
+          if (n === gDragNode) { n.vx = 0; n.vy = 0; return; }
+          n.vx *= damping;
+          n.vy *= damping;
+          n.x += n.vx;
+          n.y += n.vy;
+        });
+
+        // Draw
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(gCam.x, gCam.y);
+        ctx.scale(gCam.zoom, gCam.zoom);
+
+        const connectedIds = new Set();
+        if (gHoveredNode) {
+          connectedIds.add(gHoveredNode.id);
+          graphEdges.forEach(e => {
+            if (e.source === gHoveredNode) connectedIds.add(e.target.id);
+            if (e.target === gHoveredNode) connectedIds.add(e.source.id);
+          });
+        }
+
+        // Edges
+        graphEdges.forEach(e => {
+          const highlighted = gHoveredNode && (e.source === gHoveredNode || e.target === gHoveredNode);
+          ctx.beginPath();
+          ctx.moveTo(e.source.x, e.source.y);
+          ctx.lineTo(e.target.x, e.target.y);
+          ctx.strokeStyle = highlighted ? '#a855f7' : (gHoveredNode ? 'rgba(100,100,110,0.18)' : 'rgba(130,130,145,0.45)');
+          ctx.lineWidth = highlighted ? 2 : 1.2;
+          ctx.stroke();
+        });
+
+        // Nodes
+        const showLabels = el.graphShowLabels.checked;
+        graphNodes.forEach(n => {
+          const radius = 6 + Math.min(n.degree * 2.2, 12);
+          const isHovered = n === gHoveredNode;
+          const isDimmed = gHoveredNode && !connectedIds.has(n.id);
+
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = isHovered ? '#c084fc' : (n.id === activeNoteId ? '#7c3aed' : (isDimmed ? '#3f3f46' : '#8b5cf6'));
+          ctx.fill();
+          if (isHovered || n.id === activeNoteId) {
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          if (showLabels || isHovered) {
+            ctx.font = `${isHovered ? '600 ' : ''}12px ${getComputedStyle(document.body).fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = isDimmed ? 'rgba(220,221,222,0.2)' : (isHovered ? '#fff' : '#dcddde');
+            ctx.fillText(n.title, n.x, n.y + radius + 14);
+          }
+        });
+
+        ctx.restore();
+        graphAnimId = requestAnimationFrame(stepGraph);
+      }
+
+      function screenToWorld(sx, sy) {
+        return { x: (sx - gCam.x) / gCam.zoom, y: (sy - gCam.y) / gCam.zoom };
+      }
+
+      function findNodeAt(sx, sy) {
+        const w = screenToWorld(sx, sy);
+        for (let i = graphNodes.length - 1; i >= 0; i--) {
+          const n = graphNodes[i];
+          const r = 8 + Math.min(n.degree * 2.2, 12);
+          if (Math.hypot(n.x - w.x, n.y - w.y) <= r + 4) return n;
+        }
+        return null;
+      }
+
+      el.graphCanvas.addEventListener('mousedown', (e) => {
+        const rect = el.graphCanvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        gLastMouse = { x: sx, y: sy };
+        gDidMove = false;
+        const hit = findNodeAt(sx, sy);
+        if (hit) gDragNode = hit;
+        else gPanning = true;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!graphOpen) return;
+        const rect = el.graphCanvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const dx = sx - gLastMouse.x;
+        const dy = sy - gLastMouse.y;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) gDidMove = true;
+
+        if (gDragNode) {
+          const w = screenToWorld(sx, sy);
+          gDragNode.x = w.x;
+          gDragNode.y = w.y;
+        } else if (gPanning) {
+          gCam.x += dx;
+          gCam.y += dy;
+        } else {
+          gHoveredNode = findNodeAt(sx, sy);
+          el.graphCanvas.style.cursor = gHoveredNode ? 'pointer' : 'grab';
+        }
+        gLastMouse = { x: sx, y: sy };
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (gDragNode && !gDidMove) {
+          openNote(gDragNode.id);
+        }
+        gDragNode = null;
+        gPanning = false;
+      });
+
+      el.graphCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        gCam.zoom = Math.max(0.25, Math.min(3.5, gCam.zoom * factor));
+      }, { passive: false });
+
+      el.graphFilterInput.addEventListener('input', initGraph);
+      document.getElementById('btnResetGraph').addEventListener('click', initGraph);
+      document.getElementById('btnCloseGraph').addEventListener('click', () => setGraphOpen(false));
+      window.addEventListener('resize', () => {
+        if (graphOpen) {
+          el.graphCanvas.width = el.graphContainer.clientWidth;
+          el.graphCanvas.height = el.graphContainer.clientHeight;
+        }
+      });
+
+      // UI Event Listeners
+      document.getElementById('btnOpenVaultFolder').addEventListener('click', handleOpenVaultFolderClick);
+      document.getElementById('btnReconnectVault').addEventListener('click', async () => {
+        const handle = await loadLastDirHandle();
+        if (handle) await openFolderWithFS(handle);
+        else el.btnReconnectVault.style.display = 'none';
+      });
+      el.btnResetApp.addEventListener('click', () => {
+        openDialog({
+          title: 'Reset Aplikasi',
+          message: 'Yakin ingin mereset dan memulai ulang aplikasi? Data Vault di browser (localStorage) akan dikosongkan. (File asli di folder lokal Anda tetap aman.)',
+          confirmText: 'Reset',
+          onConfirm: async () => {
+            clearTimeout(saveTimer);
+            localStorage.removeItem(STORAGE_KEY);
+            try {
+              const db = await openIDB();
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).delete(IDB_KEY_LAST);
+            } catch {}
+            vaultMode = 'localStorage';
+            activeVaultName = 'LocalStorage';
+            rootDirHandle = null;
+            fileHandleMap.clear();
+            dirHandleMap.clear();
+            collapsedFolders.clear();
+            openTabs = [];
+            activeNoteId = null;
+            vault = { folders: [], notes: [] };
+            el.btnReconnectVault.style.display = 'none';
+            el.sidebarSearchInput.value = '';
+            setGraphOpen(false);
+            updateVaultUI();
+            renderTabs();
+            renderFileTree();
+            renderRightSidebar();
+            el.editorContainer.style.display = 'none';
+            el.emptyState.style.display = 'flex';
+            showToast('Aplikasi telah direset ke kondisi awal');
+          }
+        });
+      });
+      document.getElementById('btnSaveManual').addEventListener('click', () => {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        if (vaultMode === 'fs') saveNoteToDisk(note);
+        else saveVault();
+        showToast(vaultMode === 'fs' ? 'Disimpan ke folder lokal' : 'Disimpan ke localStorage');
+      });
+
+      document.getElementById('btnToggleLeft').addEventListener('click', () => el.sidebarLeft.classList.toggle('collapsed'));
+      document.getElementById('btnToggleRight').addEventListener('click', () => el.sidebarRight.classList.toggle('collapsed'));
+      document.getElementById('btnToggleGraph').addEventListener('click', () => setGraphOpen(!graphOpen));
+      document.getElementById('btnQuickSwitcher').addEventListener('click', openSwitcher);
+      document.getElementById('btnNewNote').addEventListener('click', () => createNote());
+      document.getElementById('btnEmptyNewNote').addEventListener('click', () => createNote());
+      document.getElementById('btnNewFolder').addEventListener('click', () => {
+        openDialog({
+          title: 'Folder Baru',
+          message: 'Masukkan nama folder baru:',
+          showInput: true,
+          confirmText: 'Buat',
+          onConfirm: async (val) => {
+            if (val && !vault.folders.includes(val)) {
+              vault.folders.push(val);
+              if (vaultMode === 'fs') {
+                try { await ensureDirHandle(val); } catch (e) { console.warn(e); }
+              } else {
+                saveVault();
+              }
+              renderFileTree();
+              showToast(`Folder "${val}" dibuat`);
+            }
+          }
+        });
+      });
+
+      document.getElementById('btnDeleteNote').addEventListener('click', () => {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        openDialog({
+          title: 'Hapus Catatan',
+          message: `Yakin ingin menghapus catatan "${note.title}"? Tindakan ini tidak dapat dibatalkan.`,
+          confirmText: 'Hapus',
+          onConfirm: async () => {
+            if (vaultMode === 'fs') {
+              await deleteNoteFromDisk(note);
+            }
+            vault.notes = vault.notes.filter(n => n.id !== note.id);
+            if (vaultMode !== 'fs') saveVault();
+            closeTab(note.id);
+            showToast('Catatan dihapus');
+          }
+        });
+      });
+
+      document.getElementById('btnModeEdit').addEventListener('click', () => setViewMode('edit'));
+      document.getElementById('btnModeSplit').addEventListener('click', () => setViewMode('split'));
+      document.getElementById('btnModePreview').addEventListener('click', () => setViewMode('preview'));
+
+      el.formatToolbar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-format]');
+        if (btn) insertFormat(btn.getAttribute('data-format'));
+      });
+
+      let renameTimer = null;
+      el.editorTextarea.addEventListener('input', handleEditorInput);
+      el.editorTextarea.addEventListener('click', updateWikilinkSuggest);
+      el.editorTextarea.addEventListener('blur', () => setTimeout(hideWikilinkSuggest, 120));
+      el.editorTextarea.addEventListener('keydown', (e) => {
+        if (el.wikilinkSuggest.classList.contains('open')) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            wlSuggestIndex = (wlSuggestIndex + 1) % wlSuggestMatches.length;
+            renderWikilinkSuggest();
+            return;
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            wlSuggestIndex = (wlSuggestIndex - 1 + wlSuggestMatches.length) % wlSuggestMatches.length;
+            renderWikilinkSuggest();
+            return;
+          } else if (e.key === 'Enter' || e.key === 'Tab') {
+            e.preventDefault();
+            const chosen = wlSuggestMatches[wlSuggestIndex];
+            if (chosen) applyWikilinkSuggestion(chosen.title);
+            return;
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            hideWikilinkSuggest();
+            return;
+          }
+        }
+
+        // Tab / Shift+Tab untuk membuat sublist (geser kanan/kiri)
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          adjustIndent(e.shiftKey ? -1 : 1);
+          return;
+        }
+
+        // Auto-numbering / Auto-bullet saat menekan Enter
+        if (e.key === 'Enter') {
+          const ta = el.editorTextarea;
+          const pos = ta.selectionStart;
+          const val = ta.value;
+          const lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+          const line = val.slice(lineStart, pos);
+
+          const olMatch = line.match(/^(\s*)(\d+)\.\s+(.*)$/);
+          const checkMatch = line.match(/^(\s*)([-*])\s+\[( |x|X)\]\s+(.*)$/);
+          const ulMatch = !checkMatch && line.match(/^(\s*)([-*])\s+(.*)$/);
+
+          if (olMatch) {
+            e.preventDefault();
+            const indent = olMatch[1];
+            const num = parseInt(olMatch[2], 10);
+            const content = olMatch[3];
+            if (!content.trim()) {
+              ta.value = val.slice(0, lineStart) + val.slice(pos);
+              ta.setSelectionRange(lineStart, lineStart);
+            } else {
+              const insert = `\n${indent}${num + 1}. `;
+              ta.value = val.slice(0, pos) + insert + val.slice(ta.selectionEnd);
+              ta.setSelectionRange(pos + insert.length, pos + insert.length);
+            }
+            handleEditorInput();
+          } else if (checkMatch) {
+            e.preventDefault();
+            const indent = checkMatch[1];
+            const marker = checkMatch[2];
+            const content = checkMatch[4];
+            if (!content.trim()) {
+              ta.value = val.slice(0, lineStart) + val.slice(pos);
+              ta.setSelectionRange(lineStart, lineStart);
+            } else {
+              const insert = `\n${indent}${marker} [ ] `;
+              ta.value = val.slice(0, pos) + insert + val.slice(ta.selectionEnd);
+              ta.setSelectionRange(pos + insert.length, pos + insert.length);
+            }
+            handleEditorInput();
+          } else if (ulMatch) {
+            e.preventDefault();
+            const indent = ulMatch[1];
+            const marker = ulMatch[2];
+            const content = ulMatch[3];
+            if (!content.trim()) {
+              ta.value = val.slice(0, lineStart) + val.slice(pos);
+              ta.setSelectionRange(lineStart, lineStart);
+            } else {
+              const insert = `\n${indent}${marker} `;
+              ta.value = val.slice(0, pos) + insert + val.slice(ta.selectionEnd);
+              ta.setSelectionRange(pos + insert.length, pos + insert.length);
+            }
+            handleEditorInput();
+          }
+        }
+      });
+      el.noteTitleInput.addEventListener('input', () => {
+        const note = getNoteById(activeNoteId);
+        if (!note) return;
+        const oldTitle = note.title;
+        const oldFileName = note.fileName || `${sanitizeFileName(oldTitle)}.md`;
+        note.title = el.noteTitleInput.value;
+        if (vaultMode === 'fs') {
+          clearTimeout(renameTimer);
+          renameTimer = setTimeout(() => renameNoteOnDisk(note, oldTitle, oldFileName), 700);
+        } else {
+          saveVault();
+        }
+        renderTabs();
+        renderFileTree();
+        renderRightSidebar();
+      });
+      el.sidebarSearchInput.addEventListener('input', renderFileTree);
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveActiveNoteNow(true);
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+          e.preventDefault();
+          openSwitcher();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+          e.preventDefault();
+          setGraphOpen(!graphOpen);
+        } else if (e.key === 'Escape') {
+          closeSwitcher();
+          closeDialog();
+        }
+      });
+
+      // Boot
+      loadVault();
+      updateVaultUI();
+      setViewMode('split');
+      if (vault.notes.length > 0) {
+        openNote(vault.notes[0].id);
+      } else {
+        el.editorContainer.style.display = 'none';
+        el.emptyState.style.display = 'flex';
+        renderFileTree();
+        renderRightSidebar();
+      }
+      // Cek apakah ada handle folder Vault terakhir di IndexedDB
+      loadLastDirHandle().then(handle => {
+        if (handle && 'showDirectoryPicker' in window) {
+          el.btnReconnectVault.style.display = 'inline-flex';
+          el.btnReconnectVault.textContent = `Muat "${handle.name}"`;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
